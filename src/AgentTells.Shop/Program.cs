@@ -29,6 +29,3 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
-
-// Makes Program visible to the tests (WebApplicationFactory<Program>).
-public partial class Program { }
