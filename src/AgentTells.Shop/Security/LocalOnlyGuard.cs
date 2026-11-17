@@ -7,10 +7,10 @@ public static class LocalOnlyGuard
     // Returns true only if the list has at least one URL and every URL uses the host 127.0.0.1.
     public static bool AreAllUrlsLoopback(IEnumerable<string> urls)
     {
-        int count = 0;
+        bool foundAnyUrl = false;
         foreach (string url in urls)
         {
-            count = count + 1;
+            foundAnyUrl = true;
             if (!IsLoopbackUrl(url))
             {
                 return false;
@@ -18,7 +18,7 @@ public static class LocalOnlyGuard
         }
 
         // No URLs means Kestrel would pick its own default address. We refuse that (fail closed).
-        if (count == 0)
+        if (!foundAnyUrl)
         {
             return false;
         }
