@@ -1,4 +1,9 @@
+using AgentTells.Shop.Security;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Safety first: the Shop must only listen on 127.0.0.1. This throws before anything starts listening.
+LocalOnlyGuard.ThrowIfNotLoopback(builder.Configuration);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
@@ -24,3 +29,6 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+// Makes Program visible to the tests (WebApplicationFactory<Program>).
+public partial class Program { }
