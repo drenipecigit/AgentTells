@@ -28,6 +28,19 @@ public class LocalOnlyGuardStartupTests
     }
 
     [Fact]
+    public void GetConfiguredUrls_IgnoresEmptyPartsFromATrailingSemicolon()
+    {
+        Dictionary<string, string?> settings = new Dictionary<string, string?>();
+        settings["urls"] = "http://127.0.0.1:5000;";
+        IConfiguration configuration = MakeConfiguration(settings);
+
+        List<string> urls = LocalOnlyGuard.GetConfiguredUrls(configuration);
+
+        Assert.Single(urls);
+        Assert.Equal("http://127.0.0.1:5000", urls[0]);
+    }
+
+    [Fact]
     public void GetConfiguredUrls_ReadsKestrelEndpointUrls()
     {
         Dictionary<string, string?> settings = new Dictionary<string, string?>();
@@ -79,7 +92,9 @@ public class LocalOnlyGuardStartupTests
         settings["http_ports"] = "8080";
         IConfiguration configuration = MakeConfiguration(settings);
 
-        Assert.Throws<InvalidOperationException>(() => LocalOnlyGuard.ThrowIfNotLoopback(configuration));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => LocalOnlyGuard.ThrowIfNotLoopback(configuration));
+
+        Assert.Contains("http_ports is set", error.Message);
     }
 
     [Fact]
@@ -90,7 +105,23 @@ public class LocalOnlyGuardStartupTests
         settings["https_ports"] = "8443";
         IConfiguration configuration = MakeConfiguration(settings);
 
-        Assert.Throws<InvalidOperationException>(() => LocalOnlyGuard.ThrowIfNotLoopback(configuration));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => LocalOnlyGuard.ThrowIfNotLoopback(configuration));
+
+        Assert.Contains("https_ports is set", error.Message);
+    }
+
+    [Fact]
+    public void ThrowIfNotLoopback_MessageListsEveryConfiguredUrl()
+    {
+        Dictionary<string, string?> settings = new Dictionary<string, string?>();
+        settings["urls"] = "http://127.0.0.1:5000;http://0.0.0.0:5001";
+        IConfiguration configuration = MakeConfiguration(settings);
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => LocalOnlyGuard.ThrowIfNotLoopback(configuration));
+
+        string expectedMessage =
+            "Refusing to start: every URL must use 127.0.0.1. Configured URLs: [http://127.0.0.1:5000, http://0.0.0.0:5001]";
+        Assert.Equal(expectedMessage, error.Message);
     }
 
     [Fact]
