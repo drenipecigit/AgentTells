@@ -429,3 +429,6 @@ FodyWeavers.xsd
 
 # Stryker.NET mutation testing reports
 StrykerOutput/
+
+# Databases (never commit)
+*.db
