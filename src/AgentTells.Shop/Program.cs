@@ -1,6 +1,6 @@
 using AgentTells.Shop.Security;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Safety first: the Shop must only listen on 127.0.0.1. This throws before anything starts listening.
 LocalOnlyGuard.ThrowIfNotLoopback(builder.Configuration);
@@ -8,7 +8,7 @@ LocalOnlyGuard.ThrowIfNotLoopback(builder.Configuration);
 // Add services to the container.
 builder.Services.AddRazorPages();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
