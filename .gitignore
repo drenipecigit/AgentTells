@@ -432,3 +432,6 @@ StrykerOutput/
 
 # Databases (never commit)
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
