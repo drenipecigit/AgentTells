@@ -1,0 +1,58 @@
+using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace AgentTells.Tests;
+
+// Starts the real Shop in memory (TestServer opens no network socket) with its own test database.
+public class ShopPagesTests : IDisposable
+{
+    private readonly TestDatabase _database;
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly WebApplicationFactory<Program> _factoryWithTestSettings;
+    private readonly HttpClient _client;
+
+    public ShopPagesTests()
+    {
+        _database = new TestDatabase();
+        _factory = new WebApplicationFactory<Program>();
+        _factoryWithTestSettings = _factory.WithWebHostBuilder(UseTestSettings);
+        _client = _factoryWithTestSettings.CreateClient();
+    }
+
+    // LocalOnlyGuard refuses to start without a 127.0.0.1 URL, so the tests set one.
+    private void UseTestSettings(IWebHostBuilder builder)
+    {
+        builder.UseSetting("urls", "http://127.0.0.1:5000");
+        builder.UseSetting("Shop:DatabasePath", _database.FilePath);
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factoryWithTestSettings.Dispose();
+        _factory.Dispose();
+        _database.Dispose();
+    }
+
+    [Fact]
+    public async Task StartPage_ListsAllSeededProducts()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/");
+        string html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Blue Coffee Mug", html);
+        Assert.Contains("Wool Socks", html);
+        Assert.Contains("Desk Lamp", html);
+        Assert.Contains("Paper Notebook", html);
+        Assert.Contains("Steel Water Bottle", html);
+        Assert.Contains("Canvas Tote Bag", html);
+        Assert.Contains("Wooden Pencil Set", html);
+        Assert.Contains("Green Tea Box", html);
+        Assert.Contains("Rubber Plant Pot", html);
+        Assert.Contains("Wall Clock", html);
+        Assert.Contains("href=\"/products/1\"", html);
+        Assert.Contains("129.00 SEK", html);
+    }
+}

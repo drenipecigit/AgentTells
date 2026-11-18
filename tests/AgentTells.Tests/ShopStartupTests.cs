@@ -23,4 +23,35 @@ public class ShopStartupTests
     {
         builder.UseSetting("urls", "http://0.0.0.0:5000");
     }
+
+    [Fact]
+    public void Shop_DoesNotCreateDatabase_WhenGuardRefusesToStart()
+    {
+        using TestDatabase database = new TestDatabase();
+        using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>();
+        using WebApplicationFactory<Program> factoryWithBadUrl = factory.WithWebHostBuilder(
+            new DatabaseOnAllInterfacesSettings(database.FilePath).Apply);
+
+        Assert.Throws<InvalidOperationException>(() => factoryWithBadUrl.CreateClient());
+
+        // The guard runs first, so a refused start must not leave a database file behind.
+        Assert.False(File.Exists(database.FilePath));
+    }
+
+    // Holds the database path so the settings method can use it (a named method instead of a lambda).
+    private class DatabaseOnAllInterfacesSettings
+    {
+        private readonly string _databasePath;
+
+        public DatabaseOnAllInterfacesSettings(string databasePath)
+        {
+            _databasePath = databasePath;
+        }
+
+        public void Apply(IWebHostBuilder builder)
+        {
+            builder.UseSetting("urls", "http://0.0.0.0:5000");
+            builder.UseSetting("Shop:DatabasePath", _databasePath);
+        }
+    }
 }

@@ -1,9 +1,19 @@
+using AgentTells.Shop.Data;
 using AgentTells.Shop.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Safety first: the Shop must only listen on 127.0.0.1. This throws before anything starts listening.
 LocalOnlyGuard.ThrowIfNotLoopback(builder.Configuration);
+
+// The database comes after the guard, so a refused start never creates a database file.
+string databasePath = ShopDatabase.GetDatabasePath(builder.Configuration, builder.Environment.ContentRootPath);
+string connectionString = ShopDatabase.MakeConnectionString(databasePath);
+ShopDatabase.EnsureCreatedAndSeeded(connectionString);
+
+// One repository for the whole app. It opens a new connection for every call.
+ProductRepository repository = new ProductRepository(connectionString);
+builder.Services.AddSingleton(repository);
 
 // Add services to the container.
 builder.Services.AddRazorPages();

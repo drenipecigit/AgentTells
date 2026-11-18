@@ -1,10 +1,18 @@
 @page
 @model IndexModel
+@using AgentTells.Shop.Data
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Products";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h1>Products</h1>
+
+<ul>
+    @foreach (Product product in Model.Products)
+    {
+        <li>
+            <a href="/products/@product.Id">@product.Name</a>
+            - @PriceFormatter.Format(product.PriceInCents)
+        </li>
+    }
+</ul>
