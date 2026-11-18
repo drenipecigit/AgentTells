@@ -1,0 +1,16 @@
+@page "/products/{id:int}"
+@model AgentTells.Shop.Pages.Products.DetailsModel
+@using AgentTells.Shop.Data
+@{
+    ViewData["Title"] = Model.Product.Name;
+}
+
+@* {id:int} means only whole numbers match this page. "/products/abc" gives 404 before OnGet runs. *@
+
+<h1>@Model.Product.Name</h1>
+
+<p>@PriceFormatter.Format(Model.Product.PriceInCents)</p>
+
+<p>@Model.Product.Description</p>
+
+<p><a href="/">Back to all products</a></p>

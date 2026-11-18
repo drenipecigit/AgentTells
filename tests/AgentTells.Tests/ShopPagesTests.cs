@@ -55,4 +55,66 @@ public class ShopPagesTests : IDisposable
         Assert.Contains("href=\"/products/1\"", html);
         Assert.Contains("129.00 SEK", html);
     }
+
+    [Fact]
+    public async Task ProductPage_ShowsTheRightProduct()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/3");
+        string html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Desk Lamp", html);
+        Assert.Contains("349.00 SEK", html);
+        Assert.Contains("A small lamp with a bendable neck.", html);
+        // Product 4 must not be on product 3's page.
+        Assert.DoesNotContain("Paper Notebook", html);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_ForUnknownId()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_ForZero()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/0");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_ForNegativeId()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/-1");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_WhenIdIsText()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/abc");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_WhenIdIsADecimalNumber()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/1.5");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductPage_Returns404_WhenIdIsTooLargeForAnInt()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/products/99999999999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
