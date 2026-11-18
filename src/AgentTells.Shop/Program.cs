@@ -6,6 +6,10 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 // Safety first: the Shop must only listen on 127.0.0.1. This throws before anything starts listening.
 LocalOnlyGuard.ThrowIfNotLoopback(builder.Configuration);
 
+// Load the static-asset file map (the obj/ folders) in every environment, not only in Development.
+// Without it, Production can't find the pre-compressed .gz files or the scoped CSS and sends empty files.
+builder.WebHost.UseStaticWebAssets();
+
 // The database comes after the guard, so a refused start never creates a database file.
 string databasePath = ShopDatabase.GetDatabasePath(builder.Configuration, builder.Environment.ContentRootPath);
 string connectionString = ShopDatabase.MakeConnectionString(databasePath);
