@@ -17,7 +17,10 @@ public class ShopPagesTests : IDisposable
         _database = new TestDatabase();
         _factory = new WebApplicationFactory<Program>();
         _factoryWithTestSettings = _factory.WithWebHostBuilder(UseTestSettings);
-        _client = _factoryWithTestSettings.CreateClient();
+        // The Shop only answers to Host 127.0.0.1. The default base address would send Host "localhost".
+        WebApplicationFactoryClientOptions options = new WebApplicationFactoryClientOptions();
+        options.BaseAddress = new Uri("http://127.0.0.1");
+        _client = _factoryWithTestSettings.CreateClient(options);
     }
 
     // LocalOnlyGuard refuses to start without a 127.0.0.1 URL, so the tests set one.

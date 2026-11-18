@@ -19,7 +19,10 @@ public class StaticFilesTests : IDisposable
         _database = new TestDatabase();
         _factory = new WebApplicationFactory<Program>();
         _factoryInProduction = _factory.WithWebHostBuilder(UseProductionSettings);
-        _client = _factoryInProduction.CreateClient();
+        // The Shop only answers to Host 127.0.0.1. The default base address would send Host "localhost".
+        WebApplicationFactoryClientOptions options = new WebApplicationFactoryClientOptions();
+        options.BaseAddress = new Uri("http://127.0.0.1");
+        _client = _factoryInProduction.CreateClient(options);
     }
 
     private void UseProductionSettings(IWebHostBuilder builder)
