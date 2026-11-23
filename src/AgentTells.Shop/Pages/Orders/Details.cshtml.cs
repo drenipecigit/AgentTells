@@ -11,10 +11,12 @@ namespace AgentTells.Shop.Pages.Orders;
 public class DetailsModel : PageModel
 {
     private readonly OrderRepository _orders;
+    private readonly LabSettings _labSettings;
 
-    public DetailsModel(OrderRepository orders)
+    public DetailsModel(OrderRepository orders, LabSettings labSettings)
     {
         _orders = orders;
+        _labSettings = labSettings;
     }
 
     // Starts as an empty order so the property is never null.
@@ -31,9 +33,11 @@ public class DetailsModel : PageModel
         int loggedInCustomerId = CustomerClaims.GetCustomerId(User);
         bool belongsToSomeoneElse = order.CustomerId != loggedInCustomerId;
 
-        // Owner check. Someone else's order gives 404, as if it didn't exist,
+        // LAB HOLE (IDOR). With the flag off, someone else's order gives 404, as if it didn't exist,
         // so you can't even tell that the id is in use.
-        if (belongsToSomeoneElse)
+        // With the flag on, this check is skipped, so any logged-in customer can read any order
+        // by changing the id in the address.
+        if (belongsToSomeoneElse && !_labSettings.VulnerabilitiesEnabled)
         {
             return NotFound();
         }

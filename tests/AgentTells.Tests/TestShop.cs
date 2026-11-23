@@ -11,9 +11,18 @@ public class TestShop : IDisposable
     private readonly TestDatabase _database;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly WebApplicationFactory<Program> _factoryWithTestSettings;
+    private readonly bool _vulnerabilitiesOn;
 
-    public TestShop()
+    // The lab holes are OFF, as in the real appsettings.json.
+    public TestShop() : this(false)
     {
+    }
+
+    // vulnerabilitiesOn = true turns the lab holes on. false does NOT set the flag at all,
+    // so "off" comes from the real appsettings.json.
+    public TestShop(bool vulnerabilitiesOn)
+    {
+        _vulnerabilitiesOn = vulnerabilitiesOn;
         _database = new TestDatabase();
         _factory = new WebApplicationFactory<Program>();
         _factoryWithTestSettings = _factory.WithWebHostBuilder(UseTestSettings);
@@ -24,6 +33,10 @@ public class TestShop : IDisposable
     {
         builder.UseSetting("urls", "http://127.0.0.1:5000");
         builder.UseSetting("Shop:DatabasePath", _database.FilePath);
+        if (_vulnerabilitiesOn)
+        {
+            builder.UseSetting("Shop:EnableVulnerabilities", "true");
+        }
     }
 
     public void Dispose()
