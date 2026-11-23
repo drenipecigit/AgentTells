@@ -27,7 +27,10 @@ public class TestDatabase : IDisposable
     {
         // SQLite keeps closed connections in a pool, which keeps the file open.
         // Clearing the pool lets us delete the file.
-        SqliteConnection.ClearAllPools();
+        // Only THIS file's pool: ClearAllPools() would also pull connections away from other tests
+        // that run at the same time (xUnit runs test classes in parallel), which made tests flaky.
+        using SqliteConnection connection = new SqliteConnection(ConnectionString);
+        SqliteConnection.ClearPool(connection);
         if (File.Exists(FilePath))
         {
             File.Delete(FilePath);

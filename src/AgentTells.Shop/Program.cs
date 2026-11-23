@@ -1,4 +1,5 @@
 using AgentTells.Shop.Data;
+using AgentTells.Shop.RequestLogging;
 using AgentTells.Shop.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -22,6 +23,13 @@ ProductRepository repository = new ProductRepository(connectionString);
 builder.Services.AddSingleton(repository);
 builder.Services.AddSingleton(new CustomerRepository(connectionString));
 builder.Services.AddSingleton(new OrderRepository(connectionString));
+
+// The request log: its own SQLite file, separate from shop.db. Also after the guard, so a refused
+// start never creates a log file. If the file can't be created, the app does not start.
+string logDatabasePath = RequestLogDatabase.GetDatabasePath(builder.Configuration, builder.Environment.ContentRootPath);
+string logConnectionString = ShopDatabase.MakeConnectionString(logDatabasePath);
+RequestLogDatabase.EnsureCreated(logConnectionString);
+builder.Services.AddSingleton(new RequestLogWriter(logConnectionString));
 
 // The lab switch. Read once, here, after the guard: turning it on never changes where the app listens.
 LabSettings labSettings = LabSettings.FromConfiguration(builder.Configuration);
@@ -50,6 +58,12 @@ if (labSettings.VulnerabilitiesEnabled)
 {
     app.Logger.LogWarning("VULNERABLE MODE ON: the lab holes are open. Run only on 127.0.0.1, only for an experiment.");
 }
+
+// The request log goes FIRST in the pipeline, so every request the app handles is logged:
+// pages, static files, 404s, redirects, failed logins, and (in Production) the error page.
+// Not logged: requests the host filter refuses with 400. That filter is added by the framework
+// before everything in this file, so those requests never get here.
+app.UseMiddleware<RequestLogMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

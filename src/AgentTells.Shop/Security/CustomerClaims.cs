@@ -39,4 +39,30 @@ public static class CustomerClaims
 
         return customerId;
     }
+
+    // For the request log, which runs on every request, logged in or not.
+    // Unlike GetCustomerId it never throws: it returns null when nobody is logged in,
+    // or when the id claim is missing or broken.
+    public static int? FindCustomerId(ClaimsPrincipal user)
+    {
+        if (user.Identity == null || !user.Identity.IsAuthenticated)
+        {
+            return null;
+        }
+
+        Claim? idClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+        if (idClaim == null)
+        {
+            return null;
+        }
+
+        int customerId;
+        bool parsed = int.TryParse(idClaim.Value, out customerId);
+        if (!parsed)
+        {
+            return null;
+        }
+
+        return customerId;
+    }
 }

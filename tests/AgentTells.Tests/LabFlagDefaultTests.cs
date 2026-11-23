@@ -65,8 +65,9 @@ public class LabFlagDefaultTests
     private static bool StartAppAndReadFlag(string environmentName)
     {
         using TestDatabase database = new TestDatabase();
+        using TestDatabase logDatabase = new TestDatabase("requestlog-test-");
         using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>();
-        EnvironmentSettings settings = new EnvironmentSettings(environmentName, database.FilePath);
+        EnvironmentSettings settings = new EnvironmentSettings(environmentName, database.FilePath, logDatabase.FilePath);
         using WebApplicationFactory<Program> factoryWithSettings = factory.WithWebHostBuilder(settings.Apply);
 
         LabSettings labSettings = factoryWithSettings.Services.GetRequiredService<LabSettings>();
@@ -78,11 +79,13 @@ public class LabFlagDefaultTests
     {
         private readonly string _environmentName;
         private readonly string _databasePath;
+        private readonly string _logDatabasePath;
 
-        public EnvironmentSettings(string environmentName, string databasePath)
+        public EnvironmentSettings(string environmentName, string databasePath, string logDatabasePath)
         {
             _environmentName = environmentName;
             _databasePath = databasePath;
+            _logDatabasePath = logDatabasePath;
         }
 
         public void Apply(IWebHostBuilder builder)
@@ -90,6 +93,7 @@ public class LabFlagDefaultTests
             builder.UseEnvironment(_environmentName);
             builder.UseSetting("urls", "http://127.0.0.1:5000");
             builder.UseSetting("Shop:DatabasePath", _databasePath);
+            builder.UseSetting("RequestLog:DatabasePath", _logDatabasePath);
         }
     }
 }

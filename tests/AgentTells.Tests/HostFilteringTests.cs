@@ -10,12 +10,14 @@ namespace AgentTells.Tests;
 public class HostFilteringTests : IDisposable
 {
     private readonly TestDatabase _database;
+    private readonly TestDatabase _logDatabase;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly WebApplicationFactory<Program> _factoryWithTestSettings;
 
     public HostFilteringTests()
     {
         _database = new TestDatabase();
+        _logDatabase = new TestDatabase("requestlog-test-");
         _factory = new WebApplicationFactory<Program>();
         _factoryWithTestSettings = _factory.WithWebHostBuilder(UseTestSettings);
     }
@@ -24,6 +26,7 @@ public class HostFilteringTests : IDisposable
     {
         builder.UseSetting("urls", "http://127.0.0.1:5000");
         builder.UseSetting("Shop:DatabasePath", _database.FilePath);
+        builder.UseSetting("RequestLog:DatabasePath", _logDatabase.FilePath);
     }
 
     public void Dispose()
@@ -31,6 +34,7 @@ public class HostFilteringTests : IDisposable
         _factoryWithTestSettings.Dispose();
         _factory.Dispose();
         _database.Dispose();
+        _logDatabase.Dispose();
     }
 
     // The test client builds the Host header from the base address, so this decides the Host.

@@ -1,14 +1,18 @@
 using System.Net;
+using AgentTells.Shop.RequestLogging;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 
 namespace AgentTells.Tests;
 
-// Starts the real Shop in memory (TestServer opens no network socket) with its own test database.
+// Starts the real Shop in memory (TestServer opens no network socket) with its own test database
+// and its own request log file.
 // Gives clients that talk to it as 127.0.0.1, and helpers for logging in.
 public class TestShop : IDisposable
 {
     private readonly TestDatabase _database;
+    private readonly TestDatabase _logDatabase;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly WebApplicationFactory<Program> _factoryWithTestSettings;
     private readonly bool _vulnerabilitiesOn;
@@ -24,8 +28,19 @@ public class TestShop : IDisposable
     {
         _vulnerabilitiesOn = vulnerabilitiesOn;
         _database = new TestDatabase();
+        _logDatabase = new TestDatabase("requestlog-test-");
+        Logs = new CollectingLoggerProvider();
         _factory = new WebApplicationFactory<Program>();
         _factoryWithTestSettings = _factory.WithWebHostBuilder(UseTestSettings);
+    }
+
+    // Everything the app logs (ILogger), so a test can look for an error message.
+    public CollectingLoggerProvider Logs { get; }
+
+    // The request log file, so a test can read it or break it on purpose.
+    public string LogConnectionString
+    {
+        get { return _logDatabase.ConnectionString; }
     }
 
     // LocalOnlyGuard refuses to start without a 127.0.0.1 URL, so the tests set one.
@@ -33,10 +48,17 @@ public class TestShop : IDisposable
     {
         builder.UseSetting("urls", "http://127.0.0.1:5000");
         builder.UseSetting("Shop:DatabasePath", _database.FilePath);
+        builder.UseSetting("RequestLog:DatabasePath", _logDatabase.FilePath);
         if (_vulnerabilitiesOn)
         {
             builder.UseSetting("Shop:EnableVulnerabilities", "true");
         }
+        builder.ConfigureLogging(AddLogCollector);
+    }
+
+    private void AddLogCollector(ILoggingBuilder logging)
+    {
+        logging.AddProvider(Logs);
     }
 
     public void Dispose()
@@ -44,6 +66,34 @@ public class TestShop : IDisposable
         _factoryWithTestSettings.Dispose();
         _factory.Dispose();
         _database.Dispose();
+        _logDatabase.Dispose();
+    }
+
+    // Every row in the request log, oldest first.
+    // Read the response body to the end before calling this: the row is written when the app is done.
+    public List<RequestLogEntry> ReadLog()
+    {
+        return RequestLogReader.ReadAll(_logDatabase.ConnectionString);
+    }
+
+    // Every value in the request log as one text, to check that a secret is nowhere in it.
+    public string ReadLogAsText()
+    {
+        return RequestLogReader.ReadAllText(_logDatabase.ConnectionString);
+    }
+
+    // Sends the request and reads the whole body, so the app has finished (and written its log row).
+    public static async Task<HttpResponseMessage> SendAndFinishAsync(HttpClient client, HttpRequestMessage request)
+    {
+        HttpResponseMessage response = await client.SendAsync(request);
+        await response.Content.ReadAsByteArrayAsync();
+        return response;
+    }
+
+    public static async Task<HttpResponseMessage> GetAndFinishAsync(HttpClient client, string path)
+    {
+        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, path);
+        return await SendAndFinishAsync(client, request);
     }
 
     // A client that keeps cookies like a browser, but does NOT follow redirects,

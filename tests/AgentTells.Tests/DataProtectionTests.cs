@@ -17,8 +17,9 @@ public class DataProtectionTests
     public void Shop_UsesInMemoryDataProtectionKeys()
     {
         using TestDatabase database = new TestDatabase();
+        using TestDatabase logDatabase = new TestDatabase("requestlog-test-");
         using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>();
-        DatabaseSettings settings = new DatabaseSettings(database.FilePath);
+        DatabaseSettings settings = new DatabaseSettings(database.FilePath, logDatabase.FilePath);
         using WebApplicationFactory<Program> factoryWithSettings = factory.WithWebHostBuilder(settings.Apply);
 
         IDataProtectionProvider provider = factoryWithSettings.Services.GetRequiredService<IDataProtectionProvider>();
@@ -30,16 +31,19 @@ public class DataProtectionTests
     private class DatabaseSettings
     {
         private readonly string _databasePath;
+        private readonly string _logDatabasePath;
 
-        public DatabaseSettings(string databasePath)
+        public DatabaseSettings(string databasePath, string logDatabasePath)
         {
             _databasePath = databasePath;
+            _logDatabasePath = logDatabasePath;
         }
 
         public void Apply(IWebHostBuilder builder)
         {
             builder.UseSetting("urls", "http://127.0.0.1:5000");
             builder.UseSetting("Shop:DatabasePath", _databasePath);
+            builder.UseSetting("RequestLog:DatabasePath", _logDatabasePath);
         }
     }
 }

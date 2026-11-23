@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Net;
+using AgentTells.Shop.RequestLogging;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -10,6 +11,7 @@ namespace AgentTells.Tests;
 public class StaticFilesTests : IDisposable
 {
     private readonly TestDatabase _database;
+    private readonly TestDatabase _logDatabase;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly WebApplicationFactory<Program> _factoryInProduction;
     private readonly HttpClient _client;
@@ -17,6 +19,7 @@ public class StaticFilesTests : IDisposable
     public StaticFilesTests()
     {
         _database = new TestDatabase();
+        _logDatabase = new TestDatabase("requestlog-test-");
         _factory = new WebApplicationFactory<Program>();
         _factoryInProduction = _factory.WithWebHostBuilder(UseProductionSettings);
         // The Shop only answers to Host 127.0.0.1. The default base address would send Host "localhost".
@@ -30,6 +33,7 @@ public class StaticFilesTests : IDisposable
         builder.UseEnvironment("Production");
         builder.UseSetting("urls", "http://127.0.0.1:5000");
         builder.UseSetting("Shop:DatabasePath", _database.FilePath);
+        builder.UseSetting("RequestLog:DatabasePath", _logDatabase.FilePath);
     }
 
     public void Dispose()
@@ -38,6 +42,7 @@ public class StaticFilesTests : IDisposable
         _factoryInProduction.Dispose();
         _factory.Dispose();
         _database.Dispose();
+        _logDatabase.Dispose();
     }
 
     // Sends a GET. If acceptEncoding is not empty, it is sent as the Accept-Encoding header, like a browser does.
@@ -109,6 +114,22 @@ public class StaticFilesTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Write your JavaScript code", javaScript);
+    }
+
+    // Static files must reach the request log in Production too, because they are served differently there.
+    // A later sensor rule ("never fetches CSS") depends on this.
+    [Fact]
+    public async Task SiteCss_IsInTheRequestLog_InProduction()
+    {
+        HttpResponseMessage response = await GetAsync("/css/site.css", "gzip, br");
+        // Reading the whole body waits until the app is done with the request, including the log write.
+        await response.Content.ReadAsByteArrayAsync();
+
+        List<RequestLogEntry> rows = RequestLogReader.ReadAll(_logDatabase.ConnectionString);
+        Assert.Single(rows);
+        Assert.Equal("GET", rows[0].Method);
+        Assert.Equal("/css/site.css", rows[0].Path);
+        Assert.Equal(200, rows[0].StatusCode);
     }
 
     [Fact]

@@ -39,8 +39,9 @@ public class VulnerableModeLogTests
     private static List<string> StartAppAndCollectLogs(bool turnFlagOn)
     {
         using TestDatabase database = new TestDatabase();
+        using TestDatabase logDatabase = new TestDatabase("requestlog-test-");
         CollectingLoggerProvider logs = new CollectingLoggerProvider();
-        LogSettings settings = new LogSettings(database.FilePath, logs, turnFlagOn);
+        LogSettings settings = new LogSettings(database.FilePath, logDatabase.FilePath, logs, turnFlagOn);
         using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>();
         using WebApplicationFactory<Program> factoryWithSettings = factory.WithWebHostBuilder(settings.Apply);
 
@@ -54,12 +55,14 @@ public class VulnerableModeLogTests
     private class LogSettings
     {
         private readonly string _databasePath;
+        private readonly string _logDatabasePath;
         private readonly CollectingLoggerProvider _logs;
         private readonly bool _turnFlagOn;
 
-        public LogSettings(string databasePath, CollectingLoggerProvider logs, bool turnFlagOn)
+        public LogSettings(string databasePath, string logDatabasePath, CollectingLoggerProvider logs, bool turnFlagOn)
         {
             _databasePath = databasePath;
+            _logDatabasePath = logDatabasePath;
             _logs = logs;
             _turnFlagOn = turnFlagOn;
         }
@@ -68,6 +71,7 @@ public class VulnerableModeLogTests
         {
             builder.UseSetting("urls", "http://127.0.0.1:5000");
             builder.UseSetting("Shop:DatabasePath", _databasePath);
+            builder.UseSetting("RequestLog:DatabasePath", _logDatabasePath);
             if (_turnFlagOn)
             {
                 builder.UseSetting("Shop:EnableVulnerabilities", "true");
