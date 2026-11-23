@@ -8,7 +8,8 @@ namespace AgentTells.Shop.RequestLogging;
 // pages, static files (CSS, JS, images), 404s, redirects and failed logins.
 // It is added first in Program.cs, so everything after it passes through here.
 //
-// It never logs the query string, form content, the request body or any cookie value.
+// It never logs the query string, form content, the request body or any cookie value,
+// except the visitor id that this middleware made itself.
 public class RequestLogMiddleware
 {
     // Values from the client can be any length. We keep at most this many characters.
@@ -31,6 +32,25 @@ public class RequestLogMiddleware
         string timeUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
         Stopwatch stopwatch = Stopwatch.StartNew();
 
+        // The visitor cookie. Only the value of this ONE cookie is read; no other cookie is touched.
+        string? cookieValue = context.Request.Cookies[VisitorId.CookieName];
+        bool cookieSent = false;
+        string visitorId = "";
+        if (cookieValue != null && VisitorId.IsValid(cookieValue))
+        {
+            cookieSent = true;
+            visitorId = cookieValue;
+        }
+
+        // Missing or invalid: make a new id and set the cookie. This must happen before _next,
+        // because the headers are sent as soon as the app starts writing the answer.
+        if (!cookieSent)
+        {
+            visitorId = VisitorId.CreateNew();
+            CookieOptions options = VisitorId.MakeCookieOptions(context.Request.IsHttps);
+            context.Response.Cookies.Append(VisitorId.CookieName, visitorId, options);
+        }
+
         // Let the rest of the app answer the request first, so we know the real status code
         // and who is logged in (UseAuthentication runs further in).
         await _next(context);
@@ -48,6 +68,8 @@ public class RequestLogMiddleware
         entry.Accept = GetHeader(context, "Accept");
         entry.SecFetchMode = GetHeader(context, "Sec-Fetch-Mode");
         entry.SecFetchDest = GetHeader(context, "Sec-Fetch-Dest");
+        entry.VisitorId = visitorId;
+        entry.VisitorCookieSent = cookieSent;
         entry.UserId = GetUserId(context);
 
         // The log must never break the shop: if writing fails, the visitor still gets the answer,
