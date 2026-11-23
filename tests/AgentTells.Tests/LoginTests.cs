@@ -179,6 +179,43 @@ public class LoginTests : IDisposable
         Assert.Equal("/login", TestShop.GetRedirectPath(ordersResponse));
     }
 
+    // The logout button that people actually click is the one in the shared layout, on every page.
+    // This test reads that form from a real page and posts exactly what it contains.
+    [Fact]
+    public async Task LayoutLogoutButton_LogsOut()
+    {
+        using HttpClient client = _shop.CreateClient();
+        await TestShop.LoginAsAsync(client, 1);
+        HttpResponseMessage ordersPage = await client.GetAsync("/orders");
+        string html = await ordersPage.Content.ReadAsStringAsync();
+
+        // Find the layout's logout form: from "<form" to "</form>", the one that posts to /logout.
+        int actionIndex = html.IndexOf("action=\"/logout\"");
+        Assert.True(actionIndex >= 0, "No form with action=\"/logout\" on /orders.");
+        int formStart = html.LastIndexOf("<form", actionIndex);
+        int formEnd = html.IndexOf("</form>", actionIndex);
+        string formHtml = html.Substring(formStart, formEnd - formStart);
+
+        // Build the post from what the form really holds. If the token is missing, we send without it.
+        Dictionary<string, string> form = new Dictionary<string, string>();
+        string tokenField = "name=\"__RequestVerificationToken\"";
+        int tokenIndex = formHtml.IndexOf(tokenField);
+        if (tokenIndex >= 0)
+        {
+            int valueStart = formHtml.IndexOf("value=\"", tokenIndex) + "value=\"".Length;
+            int valueEnd = formHtml.IndexOf("\"", valueStart);
+            form["__RequestVerificationToken"] = formHtml.Substring(valueStart, valueEnd - valueStart);
+        }
+        HttpResponseMessage logoutResponse = await client.PostAsync("/logout", new FormUrlEncodedContent(form));
+
+        Assert.True(logoutResponse.StatusCode == HttpStatusCode.Redirect,
+            "Logout gave " + (int)logoutResponse.StatusCode + ". The layout form was: " + formHtml);
+        Assert.Equal("/", TestShop.GetRedirectPath(logoutResponse));
+        HttpResponseMessage afterLogout = await client.GetAsync("/orders/2");
+        Assert.Equal(HttpStatusCode.Redirect, afterLogout.StatusCode);
+        Assert.Equal("/login", TestShop.GetRedirectPath(afterLogout));
+    }
+
     [Fact]
     public async Task Logout_WithoutAntiforgeryToken_Returns400AndStaysLoggedIn()
     {

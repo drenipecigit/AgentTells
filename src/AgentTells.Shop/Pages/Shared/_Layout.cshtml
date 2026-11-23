@@ -31,8 +31,9 @@
                     {
                         <span class="navbar-text me-2">Logged in as @User.Identity.Name</span>
                         <a class="nav-link text-dark" href="/orders">My orders</a>
-                        @* Logging out is a POST with an antiforgery token, never a plain link. *@
-                        <form method="post" action="/logout" class="d-inline">
+                        @* Logging out is a POST with an antiforgery token, never a plain link.
+                           A form with a plain action="..." gets NO token by itself, so we ask for it. *@
+                        <form method="post" action="/logout" asp-antiforgery="true" class="d-inline">
                             <button type="submit" class="btn btn-link nav-link text-dark">Log out</button>
                         </form>
                     }
