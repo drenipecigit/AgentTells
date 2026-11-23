@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Same version as the Shop: one version to keep patched, and the tests that use both run the same one. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+  </ItemGroup>
+
+  <!-- Only the sensor. Never the Shop: the report reads the log file, it does not know who wrote it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\AgentTells.Sensor\AgentTells.Sensor.csproj" />
+  </ItemGroup>
+
+</Project>
