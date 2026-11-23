@@ -1,0 +1,16 @@
+@page "/orders/{id:int}"
+@model AgentTells.Shop.Pages.Orders.DetailsModel
+@using AgentTells.Shop.Data
+@{
+    ViewData["Title"] = "Order " + Model.Order.Id;
+}
+
+<h1>Order @Model.Order.Id</h1>
+
+<p>Customer: @Model.Order.CustomerName</p>
+
+<p>@Model.Order.Item</p>
+
+<p>@PriceFormatter.Format(Model.Order.TotalInCents)</p>
+
+<p><a href="/orders">Back to my orders</a></p>

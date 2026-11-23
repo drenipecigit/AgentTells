@@ -1,0 +1,18 @@
+@page "/orders"
+@model AgentTells.Shop.Pages.Orders.IndexModel
+@using AgentTells.Shop.Data
+@{
+    ViewData["Title"] = "My orders";
+}
+
+<h1>My orders</h1>
+
+<ul>
+    @foreach (Order order in Model.Orders)
+    {
+        <li>
+            <a href="/orders/@order.Id">Order @order.Id</a>
+            - @order.Item - @PriceFormatter.Format(order.TotalInCents)
+        </li>
+    }
+</ul>

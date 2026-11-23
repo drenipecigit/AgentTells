@@ -32,26 +32,103 @@ public static class ShopDatabase
         return builder.ToString();
     }
 
-    // Called once at startup. Safe to call again: the table is only created if it is missing,
-    // and the products are only added if the table is empty.
+    // Called once at startup. Safe to call again: each table is only created if it is missing,
+    // and each table is only filled if it is empty. A database from an older version (only Products)
+    // gets the new tables added.
     public static void EnsureCreatedAndSeeded(string connectionString)
     {
         using SqliteConnection connection = new SqliteConnection(connectionString);
         connection.Open();
 
-        using SqliteCommand createTable = connection.CreateCommand();
-        createTable.CommandText =
+        CreateTables(connection);
+        SeedProducts(connection);
+        SeedCustomers(connection);
+        SeedOrders(connection);
+    }
+
+    private static void CreateTables(SqliteConnection connection)
+    {
+        using SqliteCommand createProducts = connection.CreateCommand();
+        createProducts.CommandText =
             "CREATE TABLE IF NOT EXISTS Products (" +
             "Id INTEGER PRIMARY KEY, " +
             "Name TEXT NOT NULL, " +
             "PriceInCents INTEGER NOT NULL, " +
             "Description TEXT NOT NULL)";
-        createTable.ExecuteNonQuery();
+        createProducts.ExecuteNonQuery();
 
-        using SqliteCommand countProducts = connection.CreateCommand();
-        countProducts.CommandText = "SELECT COUNT(*) FROM Products";
-        long productCount = Convert.ToInt64(countProducts.ExecuteScalar());
-        if (productCount > 0)
+        using SqliteCommand createCustomers = connection.CreateCommand();
+        createCustomers.CommandText =
+            "CREATE TABLE IF NOT EXISTS Customers (" +
+            "Id INTEGER PRIMARY KEY, " +
+            "Name TEXT NOT NULL)";
+        createCustomers.ExecuteNonQuery();
+
+        using SqliteCommand createOrders = connection.CreateCommand();
+        createOrders.CommandText =
+            "CREATE TABLE IF NOT EXISTS Orders (" +
+            "Id INTEGER PRIMARY KEY, " +
+            "CustomerId INTEGER NOT NULL REFERENCES Customers(Id), " +
+            "Item TEXT NOT NULL, " +
+            "TotalInCents INTEGER NOT NULL)";
+        createOrders.ExecuteNonQuery();
+    }
+
+    // countSql is always a fixed text written in this file, never anything from a user.
+    private static long CountRows(SqliteConnection connection, string countSql)
+    {
+        using SqliteCommand count = connection.CreateCommand();
+        count.CommandText = countSql;
+        return Convert.ToInt64(count.ExecuteScalar());
+    }
+
+    private static void SeedCustomers(SqliteConnection connection)
+    {
+        if (CountRows(connection, "SELECT COUNT(*) FROM Customers") > 0)
+        {
+            return;
+        }
+
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        foreach (Customer customer in SeedData.GetCustomers())
+        {
+            using SqliteCommand insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT INTO Customers (Id, Name) VALUES ($id, $name)";
+            insert.Parameters.AddWithValue("$id", customer.Id);
+            insert.Parameters.AddWithValue("$name", customer.Name);
+            insert.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
+    private static void SeedOrders(SqliteConnection connection)
+    {
+        if (CountRows(connection, "SELECT COUNT(*) FROM Orders") > 0)
+        {
+            return;
+        }
+
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        foreach (Order order in SeedData.GetOrders())
+        {
+            using SqliteCommand insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText =
+                "INSERT INTO Orders (Id, CustomerId, Item, TotalInCents) " +
+                "VALUES ($id, $customerId, $item, $total)";
+            insert.Parameters.AddWithValue("$id", order.Id);
+            insert.Parameters.AddWithValue("$customerId", order.CustomerId);
+            insert.Parameters.AddWithValue("$item", order.Item);
+            insert.Parameters.AddWithValue("$total", order.TotalInCents);
+            insert.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
+    private static void SeedProducts(SqliteConnection connection)
+    {
+        if (CountRows(connection, "SELECT COUNT(*) FROM Products") > 0)
         {
             return;
         }

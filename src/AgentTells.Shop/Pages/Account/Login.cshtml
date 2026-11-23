@@ -1,0 +1,20 @@
+@page "/login"
+@model AgentTells.Shop.Pages.Account.LoginModel
+@using AgentTells.Shop.Data
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<h1>Log in</h1>
+
+<p>This is a lab shop. Pick a customer. There is no password.</p>
+
+@* method="post" makes the form tag helper add the hidden antiforgery token. *@
+<form method="post">
+    @foreach (Customer customer in Model.Customers)
+    {
+        <p>
+            <button type="submit" name="customerId" value="@customer.Id" class="btn btn-primary">Log in as @customer.Name</button>
+        </p>
+    }
+</form>
