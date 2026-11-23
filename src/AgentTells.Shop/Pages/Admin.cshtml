@@ -1,0 +1,40 @@
+@page "/admin"
+@model AgentTells.Shop.Pages.AdminModel
+@using AgentTells.Shop.Data
+@{
+    // No layout: the shared layout has a logout form for logged-in users,
+    // and this page must not have any form or button at all.
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>All orders</title>
+</head>
+<body>
+    <h1>All orders</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Item</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (Order order in Model.Orders)
+            {
+                <tr>
+                    <td>@order.Id</td>
+                    <td>@order.CustomerName</td>
+                    <td>@order.Item</td>
+                    <td>@PriceFormatter.Format(order.TotalInCents)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</body>
+</html>
