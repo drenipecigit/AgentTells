@@ -11,9 +11,14 @@ public class TestDatabase : IDisposable
 
     public string ConnectionString { get; }
 
-    public TestDatabase()
+    public TestDatabase() : this("shop-test-")
     {
-        string fileName = "shop-test-" + Guid.NewGuid().ToString() + ".db";
+    }
+
+    // The prefix only makes the file name easier to recognize, for example "requestlog-test-".
+    public TestDatabase(string fileNamePrefix)
+    {
+        string fileName = fileNamePrefix + Guid.NewGuid().ToString() + ".db";
         FilePath = Path.Combine(AppContext.BaseDirectory, fileName);
         ConnectionString = ShopDatabase.MakeConnectionString(FilePath);
     }
