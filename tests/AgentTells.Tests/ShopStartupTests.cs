@@ -25,6 +25,24 @@ public class ShopStartupTests
     }
 
     [Fact]
+    public void Shop_RefusesToStart_WhenUrlIsAllInterfaces_EvenWithVulnerableModeOn()
+    {
+        using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>();
+        using WebApplicationFactory<Program> factoryWithBadUrl = factory.WithWebHostBuilder(UseAllInterfacesUrlWithVulnerableMode);
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => factoryWithBadUrl.CreateClient());
+
+        // The guard runs first. Turning the lab holes on never makes a non-local start possible.
+        Assert.Contains("Refusing to start", error.Message);
+    }
+
+    private static void UseAllInterfacesUrlWithVulnerableMode(IWebHostBuilder builder)
+    {
+        builder.UseSetting("urls", "http://0.0.0.0:5000");
+        builder.UseSetting("Shop:EnableVulnerabilities", "true");
+    }
+
+    [Fact]
     public void Shop_DoesNotCreateDatabase_WhenGuardRefusesToStart()
     {
         using TestDatabase database = new TestDatabase();

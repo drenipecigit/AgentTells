@@ -23,9 +23,16 @@ builder.Services.AddSingleton(repository);
 builder.Services.AddSingleton(new CustomerRepository(connectionString));
 builder.Services.AddSingleton(new OrderRepository(connectionString));
 
+// The lab switch. Read once, here, after the guard: turning it on never changes where the app listens.
+LabSettings labSettings = LabSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(labSettings);
+
 // The login cookie and the antiforgery tokens are encrypted with Data Protection keys.
 // By default the keys are saved in the user profile (%LOCALAPPDATA%), outside this project.
 // Ephemeral keys live in memory only: nothing is written to disk, but a restart logs everyone out.
+// Mutation testing must never remove this line: without it, the test run would use the key folder
+// in the user profile, outside this project. DataProtectionTests checks it instead.
+// Stryker disable once Statement : removing this line makes tests use a key folder outside the project
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 
 // Built-in cookie login. The cookie holds an encrypted and signed ticket, not a plain customer id.
@@ -36,6 +43,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddRazorPages();
 
 WebApplication app = builder.Build();
+
+// Make it impossible to miss that the deliberate holes are open. The message does not say
+// where the holes are, so the log doesn't hand them to whoever reads it.
+if (labSettings.VulnerabilitiesEnabled)
+{
+    app.Logger.LogWarning("VULNERABLE MODE ON: the lab holes are open. Run only on 127.0.0.1, only for an experiment.");
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
