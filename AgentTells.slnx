@@ -4,6 +4,7 @@
     <Project Path="src/AgentTells.Shop/AgentTells.Shop.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AgentTells.Sensor.Tests/AgentTells.Sensor.Tests.csproj" />
     <Project Path="tests/AgentTells.Tests/AgentTells.Tests.csproj" />
   </Folder>
 </Solution>
