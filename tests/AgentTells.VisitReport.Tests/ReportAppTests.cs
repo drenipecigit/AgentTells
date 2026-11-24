@@ -170,6 +170,40 @@ public class ReportAppTests : IDisposable
     }
 
     [Fact]
+    public void GoodLog_OrderWalkerHitsTheWalkRule()
+    {
+        // A curl-like client walks /orders/1, /orders/2, /orders/3 (200 = the lab flag is on).
+        // Pages but no CSS or JS, and three ids in a row: 3 + 5 = 8.
+        string path = _folder.PathOf("requestlog.db");
+        TestLogFile.CreateRealTable(path);
+        for (int id = 1; id <= 3; id++)
+        {
+            LogRow order = TestLogFile.MakeRow(id);
+            order.Path = "/orders/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            order.StatusCode = 200;
+            order.UserAgent = "walker/1.0";
+            TestLogFile.Insert(path, order);
+        }
+
+        int exitCode = Run(path);
+
+        Assert.Equal(0, exitCode);
+        string text = _output.ToString();
+        Assert.StartsWith("Visits: 1 (rows: 3)\n", text);
+        List<string> lines = new List<string>(text.Split('\n'));
+
+        List<string> walker = ScoreAndRulesHitOf(lines,
+            "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"walker/1.0\"");
+        Assert.Equal(new List<string>
+        {
+            "  Score: 8",
+            "  Rules hit: \"never-loads-css-or-js\", \"walks-order-ids\"",
+        }, walker);
+
+        Assert.Equal("", _error.ToString());
+    }
+
+    [Fact]
     public void BrokenLog_IsExitCode1_AndPrintsNoVisits()
     {
         string path = _folder.PathOf("requestlog.db");

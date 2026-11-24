@@ -10,6 +10,7 @@ public static class SensorRules
         List<IRule> rules = new List<IRule>();
         rules.Add(new NeverLoadsCssOrJsRule());
         rules.Add(new HiddenPathRule());
+        rules.Add(new OrderWalkRule());
         return rules;
     }
 }
