@@ -35,8 +35,8 @@ public static class ReportApp
         // The file is closed now. Grouping and printing never hold the log file open.
         List<Visit> visits = VisitGrouper.Group(rows);
 
-        // No rules exist yet (they come in 3.3 and later), so every score is 0.
-        List<IRule> rules = new List<IRule>();
+        // Every rule the sensor has. The list lives in the sensor, so a new rule needs no change here.
+        List<IRule> rules = SensorRules.All();
         List<VisitResult> results = new List<VisitResult>();
         foreach (Visit visit in visits)
         {

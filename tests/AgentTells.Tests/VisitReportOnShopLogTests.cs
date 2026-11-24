@@ -140,6 +140,34 @@ public class VisitReportOnShopLogTests : IDisposable
         Assert.Equal(0, exitCode);
         Assert.StartsWith("Visits: 2 (rows: 6)\n", output.ToString());
         Assert.Equal("", error.ToString());
+
+        // The browser-like client fetched /css/site.css, so the rule does not hit it. curl fetched only pages.
+        List<string> lines = new List<string>(output.ToString().Split('\n'));
+        List<string> browser = ScoreAndRulesHitOf(lines, "  Grouped by: cookie, ");
+        Assert.Equal(new List<string> { "  Score: 0", "  Rules hit: (none)" }, browser);
+        List<string> curl = ScoreAndRulesHitOf(lines, "  Grouped by: ClientIp + UserAgent, ");
+        Assert.Equal(new List<string> { "  Score: 3", "  Rules hit: \"never-loads-css-or-js\"" }, curl);
+    }
+
+    // Each visit block is: "Grouped by", "Rows", "Score", "Rules hit". Finds the one "Grouped by" line that
+    // starts with groupedByStart and returns the Score and Rules hit lines of that visit.
+    private static List<string> ScoreAndRulesHitOf(List<string> lines, string groupedByStart)
+    {
+        int index = -1;
+        int found = 0;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].StartsWith(groupedByStart, StringComparison.Ordinal))
+            {
+                index = i;
+                found = found + 1;
+            }
+        }
+        Assert.Equal(1, found);
+        List<string> result = new List<string>();
+        result.Add(lines[index + 2]);
+        result.Add(lines[index + 3]);
+        return result;
     }
 
     [Fact]

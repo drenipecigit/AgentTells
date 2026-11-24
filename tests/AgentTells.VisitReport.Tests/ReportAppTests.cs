@@ -83,16 +83,33 @@ public class ReportAppTests : IDisposable
         Assert.Equal("", _error.ToString());
     }
 
+    // Each visit block is: "Grouped by", "Rows", "Score", "Rules hit". Returns the Score and Rules hit lines
+    // of the visit whose "Grouped by" line is exactly groupedByLine.
+    private static List<string> ScoreAndRulesHitOf(List<string> lines, string groupedByLine)
+    {
+        int index = lines.IndexOf(groupedByLine);
+        Assert.True(index >= 0, "No line: " + groupedByLine);
+        List<string> result = new List<string>();
+        result.Add(lines[index + 2]);
+        result.Add(lines[index + 3]);
+        return result;
+    }
+
     [Fact]
-    public void GoodLog_PrintsEveryVisit_WithScoreZero_BecauseThereAreNoRulesYet()
+    public void GoodLog_CurlVisitHits_BrowserVisitDoesNot()
     {
         string path = _folder.PathOf("requestlog.db");
         TestLogFile.CreateRealTable(path);
-        LogRow browser = TestLogFile.MakeRow(1);
-        browser.VisitorId = "0123456789abcdef0123456789abcdef";
-        browser.VisitorCookieSent = true;
-        TestLogFile.Insert(path, browser);
-        LogRow curl = TestLogFile.MakeRow(2);
+        LogRow browserPage = TestLogFile.MakeRow(1);
+        browserPage.VisitorId = "0123456789abcdef0123456789abcdef";
+        browserPage.VisitorCookieSent = true;
+        TestLogFile.Insert(path, browserPage);
+        LogRow browserCss = TestLogFile.MakeRow(2);
+        browserCss.Path = "/css/site.css";
+        browserCss.VisitorId = "0123456789abcdef0123456789abcdef";
+        browserCss.VisitorCookieSent = true;
+        TestLogFile.Insert(path, browserCss);
+        LogRow curl = TestLogFile.MakeRow(3);
         curl.UserAgent = "curl/8.0";
         curl.VisitorId = "ffffffffffffffffffffffffffffffff";
         curl.VisitorCookieSent = false;
@@ -102,25 +119,17 @@ public class ReportAppTests : IDisposable
 
         Assert.Equal(0, exitCode);
         string text = _output.ToString();
-        Assert.StartsWith("Visits: 2 (rows: 2)\n", text);
+        Assert.StartsWith("Visits: 2 (rows: 3)\n", text);
         List<string> lines = new List<string>(text.Split('\n'));
-        int scoreZero = 0;
-        int noneHit = 0;
-        foreach (string line in lines)
-        {
-            if (line == "  Score: 0")
-            {
-                scoreZero = scoreZero + 1;
-            }
-            if (line == "  Rules hit: (none)")
-            {
-                noneHit = noneHit + 1;
-            }
-        }
-        Assert.Equal(2, scoreZero);
-        Assert.Equal(2, noneHit);
-        Assert.Contains("  Grouped by: cookie, VisitorId=\"0123456789abcdef0123456789abcdef\"", lines);
-        Assert.Contains("  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"curl/8.0\"", lines);
+
+        List<string> browser = ScoreAndRulesHitOf(lines,
+            "  Grouped by: cookie, VisitorId=\"0123456789abcdef0123456789abcdef\"");
+        Assert.Equal(new List<string> { "  Score: 0", "  Rules hit: (none)" }, browser);
+
+        List<string> curlVisit = ScoreAndRulesHitOf(lines,
+            "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"curl/8.0\"");
+        Assert.Equal(new List<string> { "  Score: 3", "  Rules hit: \"never-loads-css-or-js\"" }, curlVisit);
+
         Assert.Equal("", _error.ToString());
     }
 
