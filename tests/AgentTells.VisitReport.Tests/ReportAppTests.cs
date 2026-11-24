@@ -151,11 +151,12 @@ public class ReportAppTests : IDisposable
 
         List<string> curlVisit = ScoreAndRulesHitOf(lines,
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"curl/8.0\"");
-        // curl here sends no Accept and no Sec-Fetch-*: 3 (no CSS or JS) + 3 (tool-like headers) = 6.
+        // curl here sends no Accept and no Sec-Fetch-*, and says "curl" in its User-Agent:
+        // 3 (no CSS or JS) + 3 (tool-like headers) + 2 (user agent) = 8.
         Assert.Equal(new List<string>
         {
-            "  Score: 6",
-            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\"",
+            "  Score: 8",
+            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"suspicious-user-agent\"",
         }, curlVisit);
 
         Assert.Equal("", _error.ToString());

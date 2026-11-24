@@ -12,6 +12,7 @@ public static class SensorRules
         rules.Add(new HiddenPathRule());
         rules.Add(new OrderWalkRule());
         rules.Add(new ToolLikeHeadersRule());
+        rules.Add(new SuspiciousUserAgentRule());
         return rules;
     }
 }

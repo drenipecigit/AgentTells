@@ -176,11 +176,12 @@ public class VisitReportOnShopLogTests : IDisposable
         List<string> browser = ScoreAndRulesHitOf(lines, "  Grouped by: cookie, ");
         Assert.Equal(new List<string> { "  Score: 0", "  Rules hit: (none)" }, browser);
         List<string> curl = ScoreAndRulesHitOf(lines, "  Grouped by: ClientIp + UserAgent, ");
-        // The curl-like client sends no Accept and no Sec-Fetch-*, so the header rule hits too: 3 + 3 = 6.
+        // The curl-like client sends no Accept and no Sec-Fetch-*, so the header rule hits too, and its
+        // User-Agent "visitreport-curl" contains "curl": 3 + 3 + 2 = 8.
         Assert.Equal(new List<string>
         {
-            "  Score: 6",
-            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\"",
+            "  Score: 8",
+            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"suspicious-user-agent\"",
         }, curl);
     }
 

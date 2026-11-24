@@ -68,6 +68,22 @@ public class SensorRulesTests
     }
 
     [Fact]
+    public void All_HasTheSuspiciousUserAgentRule()
+    {
+        List<IRule> rules = SensorRules.All();
+
+        int found = 0;
+        foreach (IRule rule in rules)
+        {
+            if (rule is SuspiciousUserAgentRule)
+            {
+                found = found + 1;
+            }
+        }
+        Assert.Equal(1, found);
+    }
+
+    [Fact]
     public void All_GivesANewListEveryCall()
     {
         List<IRule> first = SensorRules.All();
