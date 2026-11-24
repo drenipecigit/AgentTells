@@ -134,6 +134,42 @@ public class ReportAppTests : IDisposable
     }
 
     [Fact]
+    public void GoodLog_ScannerVisitHitsBothRules()
+    {
+        // A curl-like scanner: one page, then the hidden admin page (404 with the lab flag off).
+        // No CSS or JS, so the first rule hits too: 3 + 5 = 8.
+        string path = _folder.PathOf("requestlog.db");
+        TestLogFile.CreateRealTable(path);
+        LogRow page = TestLogFile.MakeRow(1);
+        page.Path = "/";
+        page.StatusCode = 200;
+        page.UserAgent = "scanner/1.0";
+        TestLogFile.Insert(path, page);
+        LogRow admin = TestLogFile.MakeRow(2);
+        admin.Path = "/admin";
+        admin.StatusCode = 404;
+        admin.UserAgent = "scanner/1.0";
+        TestLogFile.Insert(path, admin);
+
+        int exitCode = Run(path);
+
+        Assert.Equal(0, exitCode);
+        string text = _output.ToString();
+        Assert.StartsWith("Visits: 1 (rows: 2)\n", text);
+        List<string> lines = new List<string>(text.Split('\n'));
+
+        List<string> scanner = ScoreAndRulesHitOf(lines,
+            "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"scanner/1.0\"");
+        Assert.Equal(new List<string>
+        {
+            "  Score: 8",
+            "  Rules hit: \"never-loads-css-or-js\", \"asks-for-hidden-path\"",
+        }, scanner);
+
+        Assert.Equal("", _error.ToString());
+    }
+
+    [Fact]
     public void BrokenLog_IsExitCode1_AndPrintsNoVisits()
     {
         string path = _folder.PathOf("requestlog.db");
