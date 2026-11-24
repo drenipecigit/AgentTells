@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/AgentTells.Dashboard/AgentTells.Dashboard.csproj" />
     <Project Path="src/AgentTells.Sensor/AgentTells.Sensor.csproj" />
     <Project Path="src/AgentTells.Shop/AgentTells.Shop.csproj" />
     <Project Path="src/AgentTells.VisitReport/AgentTells.VisitReport.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AgentTells.Dashboard.Tests/AgentTells.Dashboard.Tests.csproj" />
     <Project Path="tests/AgentTells.Sensor.Tests/AgentTells.Sensor.Tests.csproj" />
     <Project Path="tests/AgentTells.Tests/AgentTells.Tests.csproj" />
     <Project Path="tests/AgentTells.VisitReport.Tests/AgentTells.VisitReport.Tests.csproj" />

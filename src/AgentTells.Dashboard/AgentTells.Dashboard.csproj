@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- The visit report's reader and SafeText, and (through it) the sensor. Never the Shop:
+       the dashboard reads the log file, it does not know who wrote it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\AgentTells.VisitReport\AgentTells.VisitReport.csproj" />
+  </ItemGroup>
+
+</Project>
