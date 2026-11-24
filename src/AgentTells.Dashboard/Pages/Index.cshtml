@@ -2,7 +2,8 @@
 @model IndexModel
 @*
     The dashboard page. Plain HTML: no layout, no CSS, no JavaScript, no forms.
-    Every value is written with @, so Razor HTML-encodes it. Html.Raw is never used: log text is attacker text.
+    Every value is written with @, so Razor HTML-encodes it. Raw (unencoded) output is never used: log text
+    is attacker text. A test scans this folder and fails if a raw-output helper ever appears.
     Reload the page to see new rows.
 *@
 <!DOCTYPE html>
