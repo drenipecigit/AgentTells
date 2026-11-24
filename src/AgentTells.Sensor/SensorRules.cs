@@ -13,6 +13,7 @@ public static class SensorRules
         rules.Add(new OrderWalkRule());
         rules.Add(new ToolLikeHeadersRule());
         rules.Add(new SuspiciousUserAgentRule());
+        rules.Add(new TooFastRule());
         return rules;
     }
 }
