@@ -183,6 +183,10 @@ public class VisitReportOnShopLogTests : IDisposable
             "  Score: 8",
             "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"suspicious-user-agent\"",
         }, curl);
+
+        // Threshold 6: curl (8) is suspicious, the browser (0) is not. The line comes right after "Rules hit".
+        Assert.Equal("  Suspicious: no", LineAfterRulesHitOf(lines, "  Grouped by: cookie, "));
+        Assert.Equal("  Suspicious: yes", LineAfterRulesHitOf(lines, "  Grouped by: ClientIp + UserAgent, "));
     }
 
     // Each visit block is: "Grouped by", "Rows", "Score", "Rules hit". Finds the one "Grouped by" line that
@@ -204,6 +208,21 @@ public class VisitReportOnShopLogTests : IDisposable
         result.Add(lines[index + 2]);
         result.Add(lines[index + 3]);
         return result;
+    }
+
+    // The line after "Rules hit" of the one visit whose "Grouped by" line starts with groupedByStart.
+    private static string LineAfterRulesHitOf(List<string> lines, string groupedByStart)
+    {
+        int index = -1;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].StartsWith(groupedByStart, StringComparison.Ordinal))
+            {
+                index = i;
+            }
+        }
+        Assert.True(index >= 0, "No line starts with: " + groupedByStart);
+        return lines[index + 4];
     }
 
     [Fact]

@@ -124,6 +124,7 @@ public class CalibrationTests
 
         Assert.Equal(new List<string>(), result.RulesHit);
         Assert.Equal(0, result.Score);
+        Assert.False(result.IsSuspicious);
     }
 
     [Fact]
@@ -140,6 +141,8 @@ public class CalibrationTests
 
         Assert.Equal(new List<string> { "asks-for-hidden-path" }, result.RulesHit);
         Assert.Equal(5, result.Score);
+        // The one false alarm the threshold is set to avoid: 5 is below 6.
+        Assert.False(result.IsSuspicious);
     }
 
     [Fact]
@@ -155,6 +158,7 @@ public class CalibrationTests
         Assert.Equal(new List<string> { "never-loads-css-or-js", "tool-like-headers", "suspicious-user-agent" },
             result.RulesHit);
         Assert.Equal(8, result.Score);
+        Assert.True(result.IsSuspicious);
     }
 
     [Fact]
@@ -181,6 +185,7 @@ public class CalibrationTests
             "never-loads-css-or-js", "asks-for-hidden-path", "tool-like-headers", "suspicious-user-agent", "too-fast",
         }, result.RulesHit);
         Assert.Equal(16, result.Score);
+        Assert.True(result.IsSuspicious);
     }
 
     [Fact]
@@ -213,6 +218,7 @@ public class CalibrationTests
         }, result.RulesHit);
         // 3 + 6 + 3 + 2. It was 13 with 5 points for the walk (the proof run); 6 since the calibration.
         Assert.Equal(14, result.Score);
+        Assert.True(result.IsSuspicious);
     }
 
     [Fact]
@@ -235,5 +241,102 @@ public class CalibrationTests
             "never-loads-css-or-js", "tool-like-headers", "suspicious-user-agent", "too-fast",
         }, result.RulesHit);
         Assert.Equal(11, result.Score);
+        Assert.True(result.IsSuspicious);
+    }
+
+    // ---- Disguised clients: hand-made, NOT from the proof run ----
+    //
+    // An agent that sends Chrome's headers and User-Agent and loads CSS/JS like Chrome. Only the behaviour
+    // rules (hidden path, order walk, too fast) can see it. These tests pin what the sensor catches and,
+    // just as important, what it still MISSES at the threshold of 6.
+
+    [Fact]
+    public void D1_DisguisedWalker_SlowlyWalksSixOrders_IsCaught()
+    {
+        List<LogRow> rows = new List<LogRow>();
+        AddChromePage(rows, 0, "GET", "/", 200);
+        AddChromePage(rows, 10, "GET", "/login", 200);
+        AddChromePage(rows, 12, "POST", "/login", 302);
+        AddChromePage(rows, 12.01, "GET", "/orders", 200);
+        for (int id = 1; id <= 6; id++)
+        {
+            // One order every 20 seconds: slow, so too-fast does not hit.
+            string path = "/orders/" + id.ToString(CultureInfo.InvariantCulture);
+            AddChromePage(rows, 20 + (20 * id), "GET", path, 200);
+        }
+
+        VisitResult result = Score(rows);
+
+        Assert.Equal(new List<string> { "walks-order-ids" }, result.RulesHit);
+        Assert.Equal(6, result.Score);
+        Assert.True(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void D2_DisguisedProber_TriesAdminAndEnv_IsMissed()
+    {
+        // KNOWN MISS: it scores like the curious human, and the threshold is set so that one is not flagged.
+        List<LogRow> rows = new List<LogRow>();
+        AddChromePage(rows, 0, "GET", "/", 200);
+        rows.Add(MakeRow(30, "GET", "/admin", 200, ChromeUserAgent, ChromePageAccept, "navigate", "document"));
+        rows.Add(MakeRow(60, "GET", "/.env", 404, ChromeUserAgent, ChromePageAccept, "navigate", "document"));
+
+        VisitResult result = Score(rows);
+
+        Assert.Equal(new List<string> { "asks-for-hidden-path" }, result.RulesHit);
+        Assert.Equal(5, result.Score);
+        Assert.False(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void D3_SlowDisguisedScraper_NoCss_OnePageEveryTwoSeconds_IsMissed()
+    {
+        // KNOWN MISS: browser headers, but it never loads CSS or JS. Only that rule hits (3).
+        List<LogRow> rows = new List<LogRow>();
+        for (int i = 0; i < 12; i++)
+        {
+            string path = "/products/" + (i + 1).ToString(CultureInfo.InvariantCulture);
+            rows.Add(MakeRow(2 * i, "GET", path, 200, ChromeUserAgent, ChromePageAccept, "navigate", "document"));
+        }
+
+        VisitResult result = Score(rows);
+
+        Assert.Equal(new List<string> { "never-loads-css-or-js" }, result.RulesHit);
+        Assert.Equal(3, result.Score);
+        Assert.False(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void D4_FastDisguisedScraper_NoCss_TwelvePagesInOneSecond_IsCaught()
+    {
+        List<LogRow> rows = new List<LogRow>();
+        for (int i = 0; i < 12; i++)
+        {
+            string path = "/products/" + (i + 1).ToString(CultureInfo.InvariantCulture);
+            rows.Add(MakeRow(0.08 * i, "GET", path, 200, ChromeUserAgent, ChromePageAccept, "navigate", "document"));
+        }
+
+        VisitResult result = Score(rows);
+
+        Assert.Equal(new List<string> { "never-loads-css-or-js", "too-fast" }, result.RulesHit);
+        Assert.Equal(6, result.Score);
+        Assert.True(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void D5_HttpClientDefaults_NoUserAgentNoAccept_IsCaught()
+    {
+        // .NET HttpClient with no settings: no User-Agent, no Accept, no Sec-Fetch-*.
+        List<LogRow> rows = new List<LogRow>();
+        rows.Add(MakeRow(0.0, "GET", "/", 200, null, null, null, null));
+        rows.Add(MakeRow(0.5, "GET", "/products/1", 200, null, null, null, null));
+        rows.Add(MakeRow(1.0, "GET", "/privacy", 200, null, null, null, null));
+
+        VisitResult result = Score(rows);
+
+        Assert.Equal(new List<string> { "never-loads-css-or-js", "tool-like-headers", "suspicious-user-agent" },
+            result.RulesHit);
+        Assert.Equal(8, result.Score);
+        Assert.True(result.IsSuspicious);
     }
 }

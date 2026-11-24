@@ -116,6 +116,14 @@ public class ReportAppTests : IDisposable
         return result;
     }
 
+    // The "Suspicious" line comes right after "Rules hit".
+    private static string SuspiciousLineOf(List<string> lines, string groupedByLine)
+    {
+        int index = lines.IndexOf(groupedByLine);
+        Assert.True(index >= 0, "No line: " + groupedByLine);
+        return lines[index + 4];
+    }
+
     [Fact]
     public void GoodLog_CurlVisitHits_BrowserVisitDoesNot()
     {
@@ -158,6 +166,12 @@ public class ReportAppTests : IDisposable
             "  Score: 8",
             "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"suspicious-user-agent\"",
         }, curlVisit);
+
+        // Threshold 6: the curl visit (8) is suspicious, the browser (0) is not.
+        Assert.Equal("  Suspicious: no", SuspiciousLineOf(lines,
+            "  Grouped by: cookie, VisitorId=\"0123456789abcdef0123456789abcdef\""));
+        Assert.Equal("  Suspicious: yes", SuspiciousLineOf(lines,
+            "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"curl/8.0\""));
 
         Assert.Equal("", _error.ToString());
     }

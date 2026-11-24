@@ -70,6 +70,7 @@ public class VisitPrinterTests
             "  Rows: 1\n" +
             "  Score: 0\n" +
             "  Rules hit: (none)\n" +
+            "  Suspicious: no\n" +
             "    Id=1 TimeUtc=\"2026-11-23T14:05:09.123Z\" Method=\"GET\" Path=\"/\" StatusCode=200 DurationMs=1.50 " +
             "ClientIp=null UserAgent=null Referer=null AcceptLanguage=null Accept=null SecFetchMode=null " +
             "SecFetchDest=null VisitorId=\"" + CookieId + "\" VisitorCookieSent=true UserId=null\n";
@@ -140,6 +141,9 @@ public class VisitPrinterTests
 
         Assert.Contains("  Score: 8", lines);
         Assert.Contains("  Rules hit: \"fake-a\", \"fake-b\"", lines);
+        // 8 is at or above the threshold (6).
+        Assert.Contains("  Suspicious: yes", lines);
+        Assert.DoesNotContain("  Suspicious: no", lines);
     }
 
     [Fact]
@@ -268,9 +272,10 @@ public class VisitPrinterTests
                 Assert.True(c >= ' ' && c <= '~', "Raw character " + ((int)c).ToString("X4") + " in the output");
             }
         }
-        // Totals, blank, "Visit 1 of 1", Grouped by, Rows, Score, Rules hit, one row = 8 lines.
-        Assert.Equal(8, lineBreaks);
+        // Totals, blank, "Visit 1 of 1", Grouped by, Rows, Score, Rules hit, Suspicious, one row = 9 lines.
+        Assert.Equal(9, lineBreaks);
         Assert.Contains("  Score: 5", LinesOf(text));
+        Assert.Contains("  Suspicious: no", LinesOf(text));
         Assert.DoesNotContain("Score: 99\n", text);
     }
 

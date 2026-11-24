@@ -20,6 +20,11 @@ public static class VisitScorer
             }
         }
 
+        if (result.Score >= Suspicion.FromScore)
+        {
+            result.IsSuspicious = true;
+        }
+
         return result;
     }
 }

@@ -10,4 +10,7 @@ public class VisitResult
 
     // In the order the rules were checked. Empty when no rule hit (never null).
     public List<string> RulesHit { get; set; } = new List<string>();
+
+    // true when Score is at or above Suspicion.FromScore. Set by VisitScorer.
+    public bool IsSuspicious { get; set; }
 }

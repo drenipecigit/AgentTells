@@ -25,6 +25,7 @@ public static class VisitPrinter
             WriteLine(output, "  Rows: " + Number(result.Visit.Rows.Count));
             WriteLine(output, "  Score: " + Number(result.Score));
             WriteLine(output, "  Rules hit: " + DescribeRulesHit(result.RulesHit));
+            WriteLine(output, "  Suspicious: " + YesOrNo(result.IsSuspicious));
 
             foreach (LogRow row in result.Visit.Rows)
             {
@@ -67,6 +68,15 @@ public static class VisitPrinter
             shown.Add(SafeText.Show(name));
         }
         return string.Join(", ", shown);
+    }
+
+    private static string YesOrNo(bool value)
+    {
+        if (value)
+        {
+            return "yes";
+        }
+        return "no";
     }
 
     private static string YesNoOrNull(bool? value)

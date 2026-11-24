@@ -22,6 +22,69 @@ public class VisitScorerTests
         Assert.Empty(result.RulesHit);
     }
 
+    // ---- Suspicious (calibration 3.11): score >= 6 ----
+
+    [Fact]
+    public void Threshold_IsSix()
+    {
+        Assert.Equal(6, Suspicion.FromScore);
+    }
+
+    [Fact]
+    public void NewResult_IsNotSuspicious()
+    {
+        Assert.False(new VisitResult().IsSuspicious);
+    }
+
+    [Fact]
+    public void ScoreJustBelowTheThreshold_IsNotSuspicious()
+    {
+        List<IRule> rules = new List<IRule>();
+        rules.Add(new FakeRule("fake-a", 5, true));
+
+        VisitResult result = VisitScorer.Score(MakeVisit(), rules);
+
+        Assert.Equal(5, result.Score);
+        Assert.False(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void ScoreExactlyAtTheThreshold_IsSuspicious()
+    {
+        List<IRule> rules = new List<IRule>();
+        rules.Add(new FakeRule("fake-a", 6, true));
+
+        VisitResult result = VisitScorer.Score(MakeVisit(), rules);
+
+        Assert.True(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void ScoreFromTwoRules_AboveTheThreshold_IsSuspicious()
+    {
+        List<IRule> rules = new List<IRule>();
+        rules.Add(new FakeRule("fake-a", 3, true));
+        rules.Add(new FakeRule("fake-miss", 100, false));
+        rules.Add(new FakeRule("fake-b", 5, true));
+
+        VisitResult result = VisitScorer.Score(MakeVisit(), rules);
+
+        Assert.Equal(8, result.Score);
+        Assert.True(result.IsSuspicious);
+    }
+
+    [Fact]
+    public void BigRuleThatMisses_IsNotSuspicious()
+    {
+        // Only points of rules that HIT count, also for the threshold.
+        List<IRule> rules = new List<IRule>();
+        rules.Add(new FakeRule("fake-miss", 100, false));
+
+        VisitResult result = VisitScorer.Score(MakeVisit(), rules);
+
+        Assert.False(result.IsSuspicious);
+    }
+
     [Fact]
     public void NoRules_GiveScoreZero_AndNoRulesHit()
     {
