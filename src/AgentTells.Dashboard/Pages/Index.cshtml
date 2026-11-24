@@ -1,0 +1,99 @@
+@page
+@model IndexModel
+@*
+    The dashboard page. Plain HTML: no layout, no CSS, no JavaScript, no forms.
+    Every value is written with @, so Razor HTML-encodes it. Html.Raw is never used: log text is attacker text.
+    Reload the page to see new rows.
+*@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>AgentTells dashboard</title>
+</head>
+<body>
+    <h1>AgentTells dashboard</h1>
+    <p>Log file: @Model.LogPath</p>
+
+    @if (Model.ErrorMessage != null)
+    {
+        <p>Could not read the log file: @DashboardText.Show(Model.ErrorMessage)</p>
+    }
+    else
+    {
+        <p>Visits: @Model.Results.Count (rows: @Model.RowCount). Suspicious from score @Suspicion.FromScore. Highest score first.</p>
+
+        <table border="1">
+            <tr>
+                <th>Visit</th>
+                <th>Suspicious</th>
+                <th>Score</th>
+                <th>Rules hit</th>
+                <th>Rows</th>
+                <th>Grouped by</th>
+            </tr>
+            @for (int i = 0; i < Model.Results.Count; i++)
+            {
+                VisitResult result = Model.Results[i];
+                <tr>
+                    <td>@(i + 1)</td>
+                    <td>@DashboardText.YesOrNo(result.IsSuspicious)</td>
+                    <td>@result.Score</td>
+                    <td>@DashboardText.DescribeRulesHit(result.RulesHit)</td>
+                    <td>@result.Visit.Rows.Count</td>
+                    <td>@DashboardText.DescribeGrouping(result.Visit)</td>
+                </tr>
+            }
+        </table>
+
+        @for (int i = 0; i < Model.Results.Count; i++)
+        {
+            VisitResult result = Model.Results[i];
+            <details>
+                <summary>Visit @(i + 1) - score @result.Score - suspicious: @DashboardText.YesOrNo(result.IsSuspicious)</summary>
+                <table border="1">
+                    <tr>
+                        <th>Id</th>
+                        <th>TimeUtc</th>
+                        <th>Method</th>
+                        <th>Path</th>
+                        <th>StatusCode</th>
+                        <th>DurationMs</th>
+                        <th>ClientIp</th>
+                        <th>UserAgent</th>
+                        <th>Referer</th>
+                        <th>AcceptLanguage</th>
+                        <th>Accept</th>
+                        <th>SecFetchMode</th>
+                        <th>SecFetchDest</th>
+                        <th>VisitorId</th>
+                        <th>VisitorCookieSent</th>
+                        <th>UserId</th>
+                    </tr>
+                    @foreach (LogRow row in result.Visit.Rows)
+                    {
+                        <tr>
+                            <td>@DashboardText.Number(row.Id)</td>
+                            <td>@DashboardText.Show(row.TimeUtc)</td>
+                            <td>@DashboardText.Show(row.Method)</td>
+                            <td>@DashboardText.Show(row.Path)</td>
+                            <td>@DashboardText.Number(row.StatusCode)</td>
+                            <td>@DashboardText.Duration(row.DurationMs)</td>
+                            <td>@DashboardText.Show(row.ClientIp)</td>
+                            <td>@DashboardText.Show(row.UserAgent)</td>
+                            <td>@DashboardText.Show(row.Referer)</td>
+                            <td>@DashboardText.Show(row.AcceptLanguage)</td>
+                            <td>@DashboardText.Show(row.Accept)</td>
+                            <td>@DashboardText.Show(row.SecFetchMode)</td>
+                            <td>@DashboardText.Show(row.SecFetchDest)</td>
+                            <td>@DashboardText.Show(row.VisitorId)</td>
+                            <td>@DashboardText.TrueFalseOrNull(row.VisitorCookieSent)</td>
+                            <td>@DashboardText.Show(row.UserId)</td>
+                        </tr>
+                    }
+                </table>
+            </details>
+        }
+    }
+</body>
+</html>
