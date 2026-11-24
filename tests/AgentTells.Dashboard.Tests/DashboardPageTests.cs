@@ -142,6 +142,63 @@ public class DashboardPageTests : IDisposable
     }
 
     [Fact]
+    public async Task Page_SameScore_KeepsTheLogOrder_InABigList()
+    {
+        // With 16 items or fewer, .NET sorts in a way that keeps equal items in their order anyway, so the
+        // small test above can not see the Id tie-break. 40 visits use the other sort, which does not.
+        // 30 visits score 8 (curl-like, no CSS), 10 score 0 (browser with CSS), mixed in the log.
+        TestLogFile.CreateRealTable(_logPath);
+        long id = 1;
+        for (int i = 0; i < 40; i++)
+        {
+            string number = i.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            if (i % 4 == 3)
+            {
+                string visitorId = "0000000000000000000000000000" + i.ToString("0000", System.Globalization.CultureInfo.InvariantCulture);
+                TestLogFile.Insert(_logPath, BrowserRow(id, visitorId, "/", "text/html", "navigate", "document"));
+                id = id + 1;
+                TestLogFile.Insert(_logPath, BrowserRow(id, visitorId, "/css/site.css", "text/css", "no-cors", "style"));
+                id = id + 1;
+            }
+            else
+            {
+                LogRow curl = TestLogFile.MakeRow(id);
+                curl.UserAgent = "curl/tie-" + number;
+                TestLogFile.Insert(_logPath, curl);
+                id = id + 1;
+            }
+        }
+
+        string text = await GetPageText();
+
+        // The curl visits must come in log order: tie-00 before tie-01 before tie-02 ...
+        int lastPosition = -1;
+        for (int i = 0; i < 40; i++)
+        {
+            if (i % 4 == 3)
+            {
+                continue;
+            }
+            string number = i.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            int position = text.IndexOf("UserAgent=&quot;curl/tie-" + number + "&quot;", StringComparison.Ordinal);
+            Assert.True(position > lastPosition, "curl/tie-" + number + " is out of order");
+            lastPosition = position;
+        }
+    }
+
+    [Fact]
+    public async Task Page_ShowsWhichLogFileItReads()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        Assert.Contains("Log file: ", text);
+        Assert.Contains(Path.GetFileName(_folder.FolderPath), text);
+        Assert.Contains("requestlog.db", text);
+    }
+
+    [Fact]
     public async Task Page_ShowsTheGrouping()
     {
         WriteThreeVisits();

@@ -43,6 +43,8 @@ public class DashboardRequestTests : IDisposable
         HttpResponseMessage response = await Send(new HttpMethod(method), "/");
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        // A 405 must say which methods are allowed. (HttpClient puts "Allow" among the content headers.)
+        Assert.Equal("GET, HEAD", string.Join(", ", response.Content.Headers.Allow));
     }
 
     [Fact]
