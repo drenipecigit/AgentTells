@@ -184,7 +184,7 @@ public class CalibrationTests
     }
 
     [Fact]
-    public void OrderWalker_LogsInAndWalksOrdersOneToSeven_ScoresThirteen()
+    public void OrderWalker_LogsInAndWalksOrdersOneToSeven_ScoresFourteen()
     {
         // Go-http-client sends no Accept. Logged in as Anna, then /orders/1..7 (200 = the IDOR is open).
         // 9 counted rows, so it is not "too fast" (it needs 10).
@@ -211,7 +211,8 @@ public class CalibrationTests
         {
             "never-loads-css-or-js", "walks-order-ids", "tool-like-headers", "suspicious-user-agent",
         }, result.RulesHit);
-        Assert.Equal(13, result.Score);
+        // 3 + 6 + 3 + 2. It was 13 with 5 points for the walk (the proof run); 6 since the calibration.
+        Assert.Equal(14, result.Score);
     }
 
     [Fact]

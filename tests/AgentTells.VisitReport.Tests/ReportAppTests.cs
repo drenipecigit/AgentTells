@@ -202,7 +202,7 @@ public class ReportAppTests : IDisposable
     public void GoodLog_OrderWalkerHitsTheWalkRule()
     {
         // A curl-like client walks /orders/1, /orders/2, /orders/3 (200 = the lab flag is on).
-        // Pages but no CSS or JS, three ids in a row, no Accept or Sec-Fetch-*: 3 + 5 + 3 = 11.
+        // Pages but no CSS or JS, three ids in a row, no Accept or Sec-Fetch-*: 3 + 6 + 3 = 12.
         string path = _folder.PathOf("requestlog.db");
         TestLogFile.CreateRealTable(path);
         for (int id = 1; id <= 3; id++)
@@ -225,7 +225,7 @@ public class ReportAppTests : IDisposable
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"walker/1.0\"");
         Assert.Equal(new List<string>
         {
-            "  Score: 11",
+            "  Score: 12",
             "  Rules hit: \"never-loads-css-or-js\", \"walks-order-ids\", \"tool-like-headers\"",
         }, walker);
 

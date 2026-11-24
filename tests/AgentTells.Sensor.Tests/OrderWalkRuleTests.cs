@@ -50,10 +50,11 @@ public class OrderWalkRuleTests
     }
 
     [Fact]
-    public void Points_IsFive()
+    public void Points_IsSix()
     {
-        Assert.Equal(5, new OrderWalkRule().Points);
-        Assert.Equal(5, OrderWalkRule.PointsWhenHit);
+        // 6, not 5 (calibration 3.11): walking other people's order ids weighs more than typing /admin once.
+        Assert.Equal(6, new OrderWalkRule().Points);
+        Assert.Equal(6, OrderWalkRule.PointsWhenHit);
     }
 
     [Fact]

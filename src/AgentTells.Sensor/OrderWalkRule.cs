@@ -17,7 +17,9 @@ namespace AgentTells.Sensor;
 // The path is attacker text. It is cleaned with PathText.Normalize before it is read.
 public class OrderWalkRule : IRule
 {
-    public const int PointsWhenHit = 5;
+    // 6, one more than asks-for-hidden-path (calibration 3.11): a curious human may type /admin once,
+    // but nobody walks other people's order ids by accident.
+    public const int PointsWhenHit = 6;
 
     public const int DistinctLimit = 5;
 
