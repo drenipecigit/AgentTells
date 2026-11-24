@@ -29,14 +29,39 @@ public class VisitReportOnShopLogTests : IDisposable
         return builder.DataSource;
     }
 
-    // A browser-like client (keeps cookies) and a curl-like client (no cookies, its own User-Agent).
-    // Every body is read to the end, so the Shop has written its log row (race rule from plan 06).
+    // The test client sends no headers by itself. A real browser sends these (invented but realistic values),
+    // so the browser visit must send them too, or a rule about headers would hit it by accident.
+    private const string BrowserUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    private static async Task BrowserGetPage(HttpClient browser, string path)
+    {
+        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.TryAddWithoutValidation("User-Agent", BrowserUserAgent);
+        request.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "document");
+        await TestShop.SendAndFinishAsync(browser, request);
+    }
+
+    private static async Task BrowserGetCss(HttpClient browser, string path)
+    {
+        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.TryAddWithoutValidation("User-Agent", BrowserUserAgent);
+        request.Headers.TryAddWithoutValidation("Accept", "text/css,*/*;q=0.1");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "no-cors");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "style");
+        await TestShop.SendAndFinishAsync(browser, request);
+    }
+
+    // A browser-like client (keeps cookies, browser headers) and a curl-like client (no cookies, its own
+    // User-Agent). Every body is read to the end, so the Shop has written its log row (race rule from plan 06).
     private async Task SendBrowserAndCurlRequests()
     {
         using HttpClient browser = _shop.CreateClient();
-        await TestShop.GetAndFinishAsync(browser, "/");
-        await TestShop.GetAndFinishAsync(browser, "/css/site.css");
-        await TestShop.GetAndFinishAsync(browser, "/products/1");
+        await BrowserGetPage(browser, "/");
+        await BrowserGetCss(browser, "/css/site.css");
+        await BrowserGetPage(browser, "/products/1");
 
         using HttpClient curl = _shop.CreateClientWithoutCookies();
         for (int i = 0; i < 3; i++)
@@ -87,6 +112,11 @@ public class VisitReportOnShopLogTests : IDisposable
         // The Shop really wrote NULL for a header nobody sent, and the reader kept it null (not "").
         Assert.Null(read[0].Referer);
         Assert.Equal("visitreport-curl", read[5].UserAgent);
+        // The browser's headers really reached the log.
+        Assert.Equal(BrowserUserAgent, read[0].UserAgent);
+        Assert.Equal("document", read[0].SecFetchDest);
+        Assert.Equal("style", read[1].SecFetchDest);
+        Assert.Null(read[5].SecFetchDest);
     }
 
     [Fact]

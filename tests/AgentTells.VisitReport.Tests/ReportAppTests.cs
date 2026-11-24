@@ -19,6 +19,27 @@ public class ReportAppTests : IDisposable
         return ReportApp.Run(args, _output, _error);
     }
 
+    // The headers a real browser sends (invented but realistic values). A browser visit in these tests
+    // must look like a browser, so a rule about headers never hits it by accident.
+    private const string BrowserUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    private static void SetBrowserPageHeaders(LogRow row)
+    {
+        row.UserAgent = BrowserUserAgent;
+        row.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+        row.SecFetchMode = "navigate";
+        row.SecFetchDest = "document";
+    }
+
+    private static void SetBrowserCssHeaders(LogRow row)
+    {
+        row.UserAgent = BrowserUserAgent;
+        row.Accept = "text/css,*/*;q=0.1";
+        row.SecFetchMode = "no-cors";
+        row.SecFetchDest = "style";
+    }
+
     [Fact]
     public void NoArgument_IsWrongUsage()
     {
@@ -103,11 +124,13 @@ public class ReportAppTests : IDisposable
         LogRow browserPage = TestLogFile.MakeRow(1);
         browserPage.VisitorId = "0123456789abcdef0123456789abcdef";
         browserPage.VisitorCookieSent = true;
+        SetBrowserPageHeaders(browserPage);
         TestLogFile.Insert(path, browserPage);
         LogRow browserCss = TestLogFile.MakeRow(2);
         browserCss.Path = "/css/site.css";
         browserCss.VisitorId = "0123456789abcdef0123456789abcdef";
         browserCss.VisitorCookieSent = true;
+        SetBrowserCssHeaders(browserCss);
         TestLogFile.Insert(path, browserCss);
         LogRow curl = TestLogFile.MakeRow(3);
         curl.UserAgent = "curl/8.0";
