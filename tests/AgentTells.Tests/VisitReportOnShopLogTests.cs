@@ -176,7 +176,12 @@ public class VisitReportOnShopLogTests : IDisposable
         List<string> browser = ScoreAndRulesHitOf(lines, "  Grouped by: cookie, ");
         Assert.Equal(new List<string> { "  Score: 0", "  Rules hit: (none)" }, browser);
         List<string> curl = ScoreAndRulesHitOf(lines, "  Grouped by: ClientIp + UserAgent, ");
-        Assert.Equal(new List<string> { "  Score: 3", "  Rules hit: \"never-loads-css-or-js\"" }, curl);
+        // The curl-like client sends no Accept and no Sec-Fetch-*, so the header rule hits too: 3 + 3 = 6.
+        Assert.Equal(new List<string>
+        {
+            "  Score: 6",
+            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\"",
+        }, curl);
     }
 
     // Each visit block is: "Grouped by", "Rows", "Score", "Rules hit". Finds the one "Grouped by" line that

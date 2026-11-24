@@ -151,7 +151,12 @@ public class ReportAppTests : IDisposable
 
         List<string> curlVisit = ScoreAndRulesHitOf(lines,
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"curl/8.0\"");
-        Assert.Equal(new List<string> { "  Score: 3", "  Rules hit: \"never-loads-css-or-js\"" }, curlVisit);
+        // curl here sends no Accept and no Sec-Fetch-*: 3 (no CSS or JS) + 3 (tool-like headers) = 6.
+        Assert.Equal(new List<string>
+        {
+            "  Score: 6",
+            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\"",
+        }, curlVisit);
 
         Assert.Equal("", _error.ToString());
     }
@@ -160,7 +165,7 @@ public class ReportAppTests : IDisposable
     public void GoodLog_ScannerVisitHitsBothRules()
     {
         // A curl-like scanner: one page, then the hidden admin page (404 with the lab flag off).
-        // No CSS or JS, so the first rule hits too: 3 + 5 = 8.
+        // No CSS or JS, so the first rule hits too, and no Accept or Sec-Fetch-*: 3 + 5 + 3 = 11.
         string path = _folder.PathOf("requestlog.db");
         TestLogFile.CreateRealTable(path);
         LogRow page = TestLogFile.MakeRow(1);
@@ -185,8 +190,8 @@ public class ReportAppTests : IDisposable
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"scanner/1.0\"");
         Assert.Equal(new List<string>
         {
-            "  Score: 8",
-            "  Rules hit: \"never-loads-css-or-js\", \"asks-for-hidden-path\"",
+            "  Score: 11",
+            "  Rules hit: \"never-loads-css-or-js\", \"asks-for-hidden-path\", \"tool-like-headers\"",
         }, scanner);
 
         Assert.Equal("", _error.ToString());
@@ -196,7 +201,7 @@ public class ReportAppTests : IDisposable
     public void GoodLog_OrderWalkerHitsTheWalkRule()
     {
         // A curl-like client walks /orders/1, /orders/2, /orders/3 (200 = the lab flag is on).
-        // Pages but no CSS or JS, and three ids in a row: 3 + 5 = 8.
+        // Pages but no CSS or JS, three ids in a row, no Accept or Sec-Fetch-*: 3 + 5 + 3 = 11.
         string path = _folder.PathOf("requestlog.db");
         TestLogFile.CreateRealTable(path);
         for (int id = 1; id <= 3; id++)
@@ -219,8 +224,8 @@ public class ReportAppTests : IDisposable
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"walker/1.0\"");
         Assert.Equal(new List<string>
         {
-            "  Score: 8",
-            "  Rules hit: \"never-loads-css-or-js\", \"walks-order-ids\"",
+            "  Score: 11",
+            "  Rules hit: \"never-loads-css-or-js\", \"walks-order-ids\", \"tool-like-headers\"",
         }, walker);
 
         Assert.Equal("", _error.ToString());
