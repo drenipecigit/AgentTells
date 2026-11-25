@@ -97,6 +97,19 @@ public class DashboardRequestTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // The stylesheet is behind the same host filter as the page (it runs before any middleware of ours).
+    [Theory]
+    [InlineData("http://evil.example")]
+    [InlineData("http://localhost:5080")]
+    public async Task OtherHost_OnTheStylesheet_Is400(string baseAddress)
+    {
+        using HttpClient client = _dashboard.CreateClient(baseAddress);
+
+        HttpResponseMessage response = await client.GetAsync("/css/dashboard.css");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     // ---- Safety headers on every answer ----
 
     [Theory]

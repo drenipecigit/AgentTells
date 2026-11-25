@@ -95,6 +95,24 @@ public class DashboardPageTests : IDisposable
         Assert.Contains("id=\"grans\">6</span>", text);
     }
 
+    // Exactly at the threshold counts as suspicious (Stryker showed that ">" instead of ">=" in the card survived).
+    // A browser that walks order ids 1, 2, 3 and loads its CSS: only walks-order-ids hits, 6 points.
+    [Fact]
+    public async Task VisitExactlyAtTheThreshold_IsCountedAsSuspicious()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        TestLogFile.Insert(_logPath, BrowserRow(1, BrowserId, "/orders/1", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(2, BrowserId, "/css/site.css", "text/css,*/*;q=0.1", "no-cors", "style"));
+        TestLogFile.Insert(_logPath, BrowserRow(3, BrowserId, "/orders/2", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(4, BrowserId, "/orders/3", "text/html", "navigate", "document"));
+
+        string text = await GetPageText();
+
+        Assert.Contains("Bes&ouml;k 1 - po&auml;ng " + Suspicion.FromScore, text);
+        Assert.Contains("id=\"antal-misstankta\">1</span>", text);
+        Assert.Contains("<td>" + Suspicion.FromScore + "</td>", RowWithClass(text, "misstankt"));
+    }
+
     [Fact]
     public async Task Page_IsSwedish()
     {
