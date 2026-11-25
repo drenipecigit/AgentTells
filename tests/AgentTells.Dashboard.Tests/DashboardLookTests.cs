@@ -25,6 +25,19 @@ public class DashboardLookTests
         Assert.Equal(expected, DashboardLook.ScoreClass(score, 10));
     }
 
+    // The one compare against the threshold. At the threshold counts (mutant 148 in report 17).
+    [Theory]
+    [InlineData(6, 6, true)]
+    [InlineData(5, 6, false)]
+    [InlineData(10, 10, true)]
+    [InlineData(9, 10, false)]
+    [InlineData(22, 6, true)]
+    [InlineData(0, 0, true)]
+    public void IsSuspicious_AtOrAboveTheThreshold(int score, int threshold, bool expected)
+    {
+        Assert.Equal(expected, DashboardLook.IsSuspicious(score, threshold));
+    }
+
     [Fact]
     public void ClassNames_AreTheOnesTheStylesheetUses()
     {

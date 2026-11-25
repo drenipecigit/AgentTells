@@ -72,7 +72,7 @@ public class IndexModel : PageModel
 
         foreach (VisitResult result in Results)
         {
-            if (result.Score >= Threshold)
+            if (DashboardLook.IsSuspicious(result.Score, Threshold))
             {
                 SuspiciousCount = SuspiciousCount + 1;
             }

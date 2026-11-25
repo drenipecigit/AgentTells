@@ -81,6 +81,59 @@ public class DashboardSourceTests
         Assert.Contains("\"AllowedHosts\": \"127.0.0.1\"", text);
     }
 
+    // Every .cs and .cshtml file of the dashboard itself (not the build folders obj and bin).
+    private static List<string> DashboardCodeFiles()
+    {
+        string root = RepoPaths.FindDashboardFolder();
+        List<string> files = new List<string>();
+        foreach (string path in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(root, path);
+            if (relative.StartsWith("obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if (relative.StartsWith("bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".cshtml", StringComparison.Ordinal))
+            {
+                files.Add(path);
+            }
+        }
+        return files;
+    }
+
+    // One compare against the threshold for the whole page: DashboardLook.IsSuspicious. Mutant 148 in
+    // report 17 showed the same compare written in two places, so one of them was not tested.
+    // This scan reads text only: it catches the usual copy, not every way to write a compare.
+    [Fact]
+    public void ThresholdCompare_IsWrittenOnlyOnce_InIsSuspicious()
+    {
+        int atOrAbove = 0;
+        string foundIn = "";
+        foreach (string path in DashboardCodeFiles())
+        {
+            string text = File.ReadAllText(path).ToLowerInvariant();
+            int here = CountOccurrences(text, ">= threshold");
+            if (here > 0)
+            {
+                foundIn = foundIn + Path.GetFileName(path) + " ";
+            }
+            atOrAbove = atOrAbove + here;
+
+            Assert.True(CountOccurrences(text, "> threshold") == 0, "\"> threshold\" in " + path);
+            Assert.True(CountOccurrences(text, "<= threshold") == 0, "\"<= threshold\" in " + path);
+            Assert.True(CountOccurrences(text, "< threshold") == 0, "\"< threshold\" in " + path);
+            Assert.True(CountOccurrences(text, "threshold >") == 0, "\"threshold >\" in " + path);
+            Assert.True(CountOccurrences(text, "threshold <") == 0, "\"threshold <\" in " + path);
+        }
+
+        Assert.True(atOrAbove == 1, "\">= threshold\" " + atOrAbove + " times, in: " + foundIn);
+        Assert.Equal("DashboardLook.cs ", foundIn);
+    }
+
     // The guard is a copy of the Shop's (decision C-1 B: the Shop is not changed). This test keeps the
     // copies the same: every line must be equal except the namespace line.
     [Fact]

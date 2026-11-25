@@ -213,12 +213,8 @@ public static class DashboardGraphics
 
         foreach (RuleCount count in counts)
         {
-            // No rule hit at all: every bar stays empty (no division by zero).
-            if (highest == 0)
-            {
-                count.Width = 0;
-            }
-            else
+            // No rule hit at all: Width keeps its start value 0 (and we never divide by zero).
+            if (highest > 0)
             {
                 count.Width = count.Count * RuleBarLength / highest;
             }

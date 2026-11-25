@@ -16,14 +16,27 @@ public static class DashboardLook
     // "Near" = up to this many points below the threshold. At threshold 6: 3, 4 and 5.
     public const int NearPoints = 3;
 
+    // The ONE compare against the threshold on the whole page: the "Misstankta" card and the row color both
+    // go through here. At the threshold counts as suspicious. (The threshold marker on the score bar is a
+    // position, not a compare: it is drawn at BarWidth of the same threshold value.)
+    // Why only one: in report 17 the same compare was written in two places, and Stryker showed that one of
+    // them could be changed without any test noticing. A source test checks that it stays written once.
+    public static bool IsSuspicious(int score, int threshold)
+    {
+        return score >= threshold;
+    }
+
     // At or above the threshold: suspicious (red). Up to NearPoints below it: near (yellow). Else normal (green).
     public static string ScoreClass(int score, int threshold)
     {
-        if (score >= threshold)
+        if (IsSuspicious(score, threshold))
         {
             return Suspicious;
         }
-        if (score >= threshold - NearPoints)
+
+        // Not a compare against the threshold itself, but against where "near" starts (3 points below it).
+        int nearFrom = threshold - NearPoints;
+        if (score >= nearFrom)
         {
             return Near;
         }
