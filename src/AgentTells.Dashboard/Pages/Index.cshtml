@@ -186,6 +186,51 @@
                             </li>
                         }
                     </ul>
+                    <h3>Varf&ouml;r flaggades bes&ouml;ket?</h3>
+                    @if (result.RulesHit.Count == 0)
+                    {
+                        <p class="ingen">Ingen regel slog till.</p>
+                    }
+                    @foreach (string ruleName in result.RulesHit)
+                    {
+                        IRule? rule = Evidence.RuleByName(ruleName);
+                        if (rule == null)
+                        {
+                            continue;
+                        }
+                        EvidenceResult evidence = Evidence.For(rule, result.Visit);
+                        <div class="varfor">
+                            <p><span class="etikett">@ruleName</span> +@rule.Points po&auml;ng</p>
+                            @await Html.PartialAsync("_RuleHelp", ruleName)
+                            @if (evidence.EachRowAlone)
+                            {
+                                <p class="hjalp">Bevis: varje rad nedan r&auml;cker ensam f&ouml;r att regeln ska sl&aring; till.</p>
+                            }
+                            else
+                            {
+                                <p class="hjalp">Bevis: ett minsta urval rader som r&auml;cker f&ouml;r att regeln ska sl&aring; till.</p>
+                            }
+                            <table class="bevis">
+                                <tr>
+                                    <th>Id</th>
+                                    <th>TimeUtc</th>
+                                    <th>Method</th>
+                                    <th>Path</th>
+                                    <th>StatusCode</th>
+                                </tr>
+                                @foreach (LogRow row in evidence.Rows)
+                                {
+                                    <tr>
+                                        <td>@DashboardText.Number(row.Id)</td>
+                                        <td>@DashboardText.Show(row.TimeUtc)</td>
+                                        <td>@DashboardText.Show(row.Method)</td>
+                                        <td>@DashboardText.Show(row.Path)</td>
+                                        <td>@DashboardText.Number(row.StatusCode)</td>
+                                    </tr>
+                                }
+                            </table>
+                        </div>
+                    }
                 </div>
                 <div class="rullbar">
                 <table class="rader">

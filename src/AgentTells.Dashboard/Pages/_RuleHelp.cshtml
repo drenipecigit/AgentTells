@@ -1,0 +1,45 @@
+@model string
+@*
+    What a rule looks for and how it is fooled, in Swedish. Fixed text from the rule classes' own comments.
+    The model is a rule name from the code (IRule.Name), never text from the log.
+*@
+@if (Model == "asks-for-hidden-path")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> en adress som ingen l&auml;nk leder till (/admin, /.env, /wp-admin ...).
+        En vanlig bes&ouml;kare som klickar runt hamnar aldrig d&auml;r. Alla svar r&auml;knas, ocks&aring; 404: f&ouml;rs&ouml;ket &auml;r signalen.</p>
+    <p class="regelhjalp"><b>Luras av:</b> en klient som bara f&ouml;ljer l&auml;nkar och aldrig gissar adresser.</p>
+}
+else if (Model == "walks-order-ids")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> order-id efter varandra (/orders/1, /orders/2, /orders/3) - s&aring; hittar man en IDOR.
+        Minst @OrderWalkRule.DistinctLimit olika id, eller @OrderWalkRule.InARowLimit i f&ouml;ljd.</p>
+    <p class="regelhjalp"><b>Luras av:</b> f&auml;rre &auml;n @OrderWalkRule.DistinctLimit id som inte ligger bredvid varandra.</p>
+}
+else if (Model == "never-loads-css-or-js")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> sidor, men aldrig CSS eller JS. En webbl&auml;sare h&auml;mtar dem sj&auml;lv efter varje sida;
+        curl och enkla skrapor h&auml;mtar bara HTML.</p>
+    <p class="regelhjalp"><b>Luras av:</b> en enda beg&auml;ran efter en riktig CSS-fil. En webbl&auml;sare med cache kan ocks&aring; ge en falsk tr&auml;ff.</p>
+}
+else if (Model == "tool-like-headers")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> Accept som &auml;r */*, tom eller saknas, och varken Sec-Fetch-Mode eller Sec-Fetch-Dest.
+        S&aring; ser curl, wget och python-requests ut.</p>
+    <p class="regelhjalp"><b>Luras av:</b> ett verktyg som skickar en webbl&auml;sares huvuden.</p>
+}
+else if (Model == "suspicious-user-agent")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> en User-Agent som n&auml;mner ett verktyg (curl, python-requests, HeadlessChrome ...),
+        eller ingen User-Agent alls.</p>
+    <p class="regelhjalp"><b>Luras av:</b> en rad kod som skickar en webbl&auml;sares User-Agent.</p>
+}
+else if (Model == "too-fast")
+{
+    <p class="regelhjalp"><b>Letar efter:</b> @TooFastRule.RowLimit eller fler adresser inom @TooFastRule.WindowSeconds sekunder
+        (CSS, JS, bilder och typsnitt r&auml;knas inte). En m&auml;nniska l&auml;ser sidan innan hen klickar vidare.</p>
+    <p class="regelhjalp"><b>Luras av:</b> ett skript som v&auml;ntar en sekund mellan anropen.</p>
+}
+else
+{
+    <p class="regelhjalp">Ok&auml;nd regel.</p>
+}

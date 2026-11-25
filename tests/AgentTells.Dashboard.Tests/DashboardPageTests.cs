@@ -307,6 +307,77 @@ public class DashboardPageTests : IDisposable
         Assert.Contains("<span class=\"allvarlighet hog\">H&ouml;g</span>", details);
     }
 
+    // ---- Why the visit was flagged ----
+
+    // The evidence table that follows one rule's label inside a visit's details.
+    private static string EvidenceTable(string details, string ruleName)
+    {
+        int rule = details.IndexOf("<span class=\"etikett\">" + ruleName + "</span> +", StringComparison.Ordinal);
+        Assert.True(rule >= 0, "No explanation for " + ruleName);
+        int start = details.IndexOf("<table class=\"bevis\">", rule, StringComparison.Ordinal);
+        int end = details.IndexOf("</table>", start, StringComparison.Ordinal);
+        return details.Substring(start, end - start);
+    }
+
+    [Fact]
+    public async Task Details_ExplainTheRule_AndShowOnlyTheRowsThatProveIt()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        string curious = VisitDetails(text, 2);
+        Assert.Contains("Varf&ouml;r flaggades bes&ouml;ket?", curious);
+        Assert.Contains("<span class=\"etikett\">asks-for-hidden-path</span> +5 po&auml;ng", curious);
+        Assert.Contains("en adress som ingen l&auml;nk leder till", curious);
+        Assert.Contains("<b>Luras av:</b> en klient som bara f&ouml;ljer l&auml;nkar", curious);
+        Assert.Contains("varje rad nedan r&auml;cker ensam", curious);
+
+        string evidence = EvidenceTable(curious, "asks-for-hidden-path");
+        Assert.Contains("<td>&quot;/admin&quot;</td>", evidence);
+        Assert.Contains("<td>6</td>", evidence);
+        Assert.DoesNotContain("/css/site.css", evidence);
+        Assert.DoesNotContain("<td>&quot;/&quot;</td>", evidence);
+
+        // A visit where no rule hit says so.
+        Assert.Contains("Ingen regel slog till.", VisitDetails(text, 3));
+    }
+
+    [Fact]
+    public async Task Details_OrderWalk_ShowsASmallestSet()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        TestLogFile.Insert(_logPath, BrowserRow(1, BrowserId, "/orders/1", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(2, BrowserId, "/css/site.css", "text/css,*/*;q=0.1", "no-cors", "style"));
+        TestLogFile.Insert(_logPath, BrowserRow(3, BrowserId, "/orders/2", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(4, BrowserId, "/orders/3", "text/html", "navigate", "document"));
+
+        string text = await GetPageText();
+
+        string details = VisitDetails(text, 1);
+        Assert.Contains("ett minsta urval rader som r&auml;cker", details);
+        string evidence = EvidenceTable(details, "walks-order-ids");
+        Assert.Contains("<td>&quot;/orders/1&quot;</td>", evidence);
+        Assert.Contains("<td>&quot;/orders/2&quot;</td>", evidence);
+        Assert.Contains("<td>&quot;/orders/3&quot;</td>", evidence);
+        Assert.DoesNotContain("/css/site.css", evidence);
+    }
+
+    [Fact]
+    public async Task EvidencePath_WithAttackText_IsShownAsText()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        LogRow row = TestLogFile.MakeRow(1);
+        row.Path = "/admin/<script>alert(1)</script>";
+        TestLogFile.Insert(_logPath, row);
+
+        string text = await GetPageText();
+
+        string evidence = EvidenceTable(VisitDetails(text, 1), "asks-for-hidden-path");
+        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", evidence);
+        Assert.DoesNotContain("<script", text);
+    }
+
     // ---- The SVG pictures. Sizes are SVG attributes, colors are classes: no style anywhere. ----
 
     [Fact]

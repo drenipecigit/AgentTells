@@ -379,3 +379,25 @@ ul.mitre {
     color: #8b949e;
     font-size: 12px;
 }
+
+/* ---- Why the visit was flagged: what the rule looks for, how it is fooled, the evidence rows ---- */
+
+.varfor {
+    margin: 6px 0 10px 0;
+    padding: 6px 10px;
+    border-left: 2px solid #30363d;
+}
+
+.varfor p {
+    margin: 4px 0;
+}
+
+.regelhjalp {
+    color: #c9d1d9;
+    font-size: 12px;
+}
+
+table.bevis td {
+    font-size: 12px;
+    white-space: nowrap;
+}
