@@ -144,6 +144,16 @@ public class DashboardEncodingTests : IDisposable
     [InlineData("MarkupString")]
     [InlineData("<form")]
     [InlineData("<script")]
+    // Inline styles would need the policy opened with its unsafe keyword. Sizes and colors are SVG
+    // attributes and CSS classes instead.
+    [InlineData("style=")]
+    [InlineData("<style")]
+    [InlineData("javascript:")]
+    [InlineData("<iframe")]
+    [InlineData("<object")]
+    [InlineData("<embed")]
+    [InlineData("unsafe-inline")]
+    [InlineData("unsafe-eval")]
     public void DashboardSource_NeverHas(string forbidden)
     {
         // A plain text search, so it also hits comments. That is on purpose (the same rule as the sensor scan).

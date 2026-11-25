@@ -29,6 +29,11 @@ WebApplication app = builder.Build();
 // First in the pipeline: only GET and HEAD, and the safety headers on every answer.
 app.UseMiddleware<ReadOnlyRequestMiddleware>();
 
+// The dashboard's own stylesheet from wwwroot (the only file there, a test checks it).
+// AFTER the middleware on purpose: the stylesheet then gets the same 405 for other methods and the same
+// safety headers as the page. Before it, the file would be answered without them.
+app.UseStaticFiles();
+
 app.MapRazorPages();
 
 app.Run();

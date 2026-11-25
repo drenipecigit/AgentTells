@@ -1,0 +1,8 @@
+/* The dashboard's own stylesheet. The only file in wwwroot.
+   ASCII only. It loads nothing else: no fonts, no pictures, no other stylesheets. */
+
+body {
+    background: #0d1117;
+    color: #c9d1d9;
+    font-family: Consolas, "Courier New", monospace;
+}

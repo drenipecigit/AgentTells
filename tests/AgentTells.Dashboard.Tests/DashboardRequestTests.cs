@@ -7,7 +7,7 @@ namespace AgentTells.Dashboard.Tests;
 public class DashboardRequestTests : IDisposable
 {
     private const string ExpectedPolicy =
-        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+        "default-src 'none'; style-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
     private readonly TestFolder _folder = new TestFolder();
     private readonly TestDashboard _dashboard;
@@ -103,6 +103,8 @@ public class DashboardRequestTests : IDisposable
     [InlineData("GET", "/")]
     [InlineData("GET", "/no-such-page")]
     [InlineData("POST", "/")]
+    [InlineData("GET", "/css/dashboard.css")]
+    [InlineData("HEAD", "/css/dashboard.css")]
     public async Task EveryAnswer_HasTheSafetyHeaders(string method, string path)
     {
         HttpResponseMessage response = await Send(new HttpMethod(method), path);

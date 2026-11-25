@@ -1,7 +1,7 @@
 @page
 @model IndexModel
 @*
-    The dashboard page. Plain HTML: no layout, no CSS, no JavaScript, no forms.
+    The dashboard page. Plain HTML and the dashboard's own stylesheet: no layout, no JavaScript, no forms.
     Every value is written with @, so Razor HTML-encodes it. Raw (unencoded) output is never used: log text
     is attacker text. A test scans this folder and fails if a raw-output helper ever appears.
     Reload the page to see new rows.
@@ -11,6 +11,7 @@
 <head>
     <meta charset="utf-8" />
     <title>AgentTells dashboard</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
 </head>
 <body>
     <h1>AgentTells dashboard</h1>
