@@ -202,6 +202,8 @@ public class DashboardQueryPageTests : IDisposable
     [InlineData("06")]
     [InlineData(" 6")]
     [InlineData("6 ")]
+    [InlineData("08")]
+    [InlineData("+8")]
     [InlineData("-1")]
     [InlineData("999999999999")]
     [InlineData("<script>")]

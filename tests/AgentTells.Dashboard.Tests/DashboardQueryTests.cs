@@ -22,6 +22,10 @@ public class DashboardQueryTests
     [InlineData(" 6")]
     [InlineData("6 ")]
     [InlineData("+6")]
+    // "08" and "+8" are 8 to a number parser, but not on the list: they must give the default, not 8.
+    // ("06" and "+6" alone can not show that, because a parser reads them as 6, the default anyway.)
+    [InlineData("08")]
+    [InlineData("+8")]
     [InlineData("-1")]
     [InlineData("6.0")]
     [InlineData("999999999999")]
