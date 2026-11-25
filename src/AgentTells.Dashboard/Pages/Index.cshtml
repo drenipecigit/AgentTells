@@ -54,13 +54,17 @@
         </p>
 
         <h2>Bes&ouml;k, h&ouml;gst po&auml;ng f&ouml;rst</h2>
+        <p class="hjalp">Stapeln: po&auml;ng av h&ouml;gst @DashboardText.Number(DashboardGraphics.MaxScore()), strecket = gr&auml;nsen.
+            Tidslinjen: en prick per rad, r&ouml;d = svar 400 eller h&ouml;gre. H&aring;ll musen &ouml;ver en prick f&ouml;r detaljer.</p>
         <table class="besok">
             <tr>
                 <th>Bes&ouml;k</th>
                 <th>L&auml;ge</th>
                 <th>Po&auml;ng</th>
+                <th>Stapel</th>
                 <th>Regler som slog till</th>
                 <th>Rader</th>
+                <th>Tidslinje</th>
                 <th>Grupperat p&aring;</th>
             </tr>
             @for (int i = 0; i < Model.Results.Count; i++)
@@ -72,6 +76,13 @@
                     <td>@await Html.PartialAsync("_LookName", look)</td>
                     <td>@result.Score</td>
                     <td>
+                        <svg class="stapel" viewBox="0 0 @DashboardText.Number(DashboardGraphics.BarLength) 14" width="@DashboardText.Number(DashboardGraphics.BarLength)" height="14">
+                            <rect class="stapel-bakgrund" x="0" y="0" width="@DashboardText.Number(DashboardGraphics.BarLength)" height="14" />
+                            <rect class="stapel-fyllning @look" x="0" y="0" width="@DashboardText.Number(DashboardGraphics.BarWidth(result.Score))" height="14" />
+                            <line class="grans-linje" x1="@DashboardText.Number(DashboardGraphics.BarWidth(Model.Threshold))" y1="0" x2="@DashboardText.Number(DashboardGraphics.BarWidth(Model.Threshold))" y2="14" />
+                        </svg>
+                    </td>
+                    <td>
                         @if (result.RulesHit.Count == 0)
                         {
                             <span class="ingen">(inga)</span>
@@ -82,10 +93,39 @@
                         }
                     </td>
                     <td>@result.Visit.Rows.Count</td>
+                    <td>
+                        <svg class="tidslinje" viewBox="0 0 @DashboardText.Number(DashboardGraphics.TimelineWidth) 24" width="@DashboardText.Number(DashboardGraphics.TimelineWidth)" height="24">
+                            <line class="tidslinje-axel" x1="@DashboardText.Number(DashboardGraphics.TimelineLeft)" y1="12" x2="@DashboardText.Number(DashboardGraphics.TimelineLeft + DashboardGraphics.TimelineUsable)" y2="12" />
+                            @foreach (TimelineDot dot in DashboardGraphics.TimelineDots(result.Visit.Rows))
+                            {
+                                <circle class="punkt @dot.Kind" cx="@DashboardText.Number(dot.X)" cy="12" r="4"><title>@DashboardText.Show(dot.Row.TimeUtc) @DashboardText.Show(dot.Row.Method) @DashboardText.Show(dot.Row.Path) @DashboardText.Number(dot.Row.StatusCode)</title></circle>
+                            }
+                        </svg>
+                        <span class="tidslinje-text">0 s - @DashboardGraphics.SpanText(result.Visit.Rows)</span>
+                        @if (DashboardGraphics.UnreadableTimes(result.Visit.Rows) > 0)
+                        {
+                            <span class="tidslinje-text">@DashboardText.Number(DashboardGraphics.UnreadableTimes(result.Visit.Rows)) rader utan l&auml;sbar tid</span>
+                        }
+                    </td>
                     <td class="grupp">@DashboardText.DescribeGrouping(result.Visit)</td>
                 </tr>
             }
         </table>
+
+        <h2>Regler: p&aring; hur m&aring;nga bes&ouml;k varje regel slog till</h2>
+        <svg class="regeldiagram" viewBox="0 0 560 @DashboardText.Number(Model.RuleCounts.Count * 22)" width="560" height="@DashboardText.Number(Model.RuleCounts.Count * 22)">
+            @for (int i = 0; i < Model.RuleCounts.Count; i++)
+            {
+                RuleCount count = Model.RuleCounts[i];
+                int top = i * 22;
+                @* A group: inside it, the SVG text elements are plain markup (Razor gives a bare text tag a meaning of its own). *@
+                <g>
+                    <text class="regel-namn" x="0" y="@DashboardText.Number(top + 14)">@count.Name</text>
+                    <rect class="regel-stapel" x="220" y="@DashboardText.Number(top + 3)" width="@DashboardText.Number(count.Width)" height="14" />
+                    <text class="regel-antal" x="@DashboardText.Number(220 + count.Width + 6)" y="@DashboardText.Number(top + 14)">@DashboardText.Number(count.Count)</text>
+                </g>
+            }
+        </svg>
 
         <h2>Alla rader per bes&ouml;k</h2>
         @for (int i = 0; i < Model.Results.Count; i++)

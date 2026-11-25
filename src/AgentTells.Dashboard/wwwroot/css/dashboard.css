@@ -214,3 +214,75 @@ table.rader td {
     font-size: 12px;
     white-space: nowrap;
 }
+
+/* ---- SVG pictures. Sizes are SVG attributes in the page, colors are here. ---- */
+
+.hjalp {
+    color: #8b949e;
+    font-size: 12px;
+}
+
+.stapel-bakgrund {
+    fill: #21262d;
+}
+
+.stapel-fyllning.misstankt {
+    fill: #f85149;
+}
+
+.stapel-fyllning.nara {
+    fill: #d29922;
+}
+
+.stapel-fyllning.normal {
+    fill: #3fb950;
+}
+
+.grans-linje {
+    stroke: #c9d1d9;
+    stroke-width: 2;
+}
+
+svg.tidslinje {
+    width: 240px;
+    height: 24px;
+    display: block;
+}
+
+.tidslinje-axel {
+    stroke: #30363d;
+    stroke-width: 2;
+}
+
+.punkt.ok {
+    fill: #58a6ff;
+}
+
+.punkt.fel {
+    fill: #f85149;
+}
+
+.tidslinje-text {
+    display: block;
+    color: #8b949e;
+    font-size: 11px;
+}
+
+svg.regeldiagram {
+    max-width: 100%;
+    height: auto;
+}
+
+.regel-namn {
+    fill: #c9d1d9;
+    font-size: 12px;
+}
+
+.regel-stapel {
+    fill: #58a6ff;
+}
+
+.regel-antal {
+    fill: #8b949e;
+    font-size: 12px;
+}

@@ -170,6 +170,73 @@ public class DashboardPageTests : IDisposable
         Assert.Contains("<span class=\"ingen\">(inga)</span>", text);
     }
 
+    // ---- The SVG pictures. Sizes are SVG attributes, colors are classes: no style anywhere. ----
+
+    [Fact]
+    public async Task Page_DrawsAScoreBar_PerVisit_WithTheThresholdMarker()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        // 10 units per point with today's rules (22 points in all, the bar is 220 long).
+        Assert.Contains("<rect class=\"stapel-fyllning misstankt\" x=\"0\" y=\"0\" width=\"80\" height=\"14\" />", text);
+        Assert.Contains("<rect class=\"stapel-fyllning nara\" x=\"0\" y=\"0\" width=\"50\" height=\"14\" />", text);
+        Assert.Contains("<rect class=\"stapel-fyllning normal\" x=\"0\" y=\"0\" width=\"0\" height=\"14\" />", text);
+        Assert.Equal(3, CountOccurrences(text, "<line class=\"grans-linje\" x1=\"60\" y1=\"0\" x2=\"60\" y2=\"14\" />"));
+    }
+
+    [Fact]
+    public async Task Page_DrawsATimeline_OneDotPerRow()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        LogRow first = TestLogFile.MakeRow(1);
+        first.TimeUtc = "2026-11-23T14:05:00.000Z";
+        LogRow last = TestLogFile.MakeRow(2);
+        last.TimeUtc = "2026-11-23T14:05:04.000Z";
+        last.StatusCode = 404;
+        LogRow unreadable = TestLogFile.MakeRow(3);
+        unreadable.TimeUtc = "yesterday";
+        TestLogFile.Insert(_logPath, first);
+        TestLogFile.Insert(_logPath, last);
+        TestLogFile.Insert(_logPath, unreadable);
+
+        string text = await GetPageText();
+
+        Assert.Equal(2, CountOccurrences(text, "<circle class=\"punkt "));
+        Assert.Contains("<circle class=\"punkt ok\" cx=\"10\" cy=\"12\" r=\"4\">", text);
+        Assert.Contains("<circle class=\"punkt fel\" cx=\"590\" cy=\"12\" r=\"4\">", text);
+        Assert.Contains("0 s - 4.0 s", text);
+        Assert.Contains("1 rader utan l&auml;sbar tid", text);
+    }
+
+    [Fact]
+    public async Task Page_DrawsTheRuleChart_OneBarPerRule()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        // Each rule that hit hit exactly one visit, so each of them gets the whole bar (300).
+        Assert.Equal(SensorRules.All().Count, CountOccurrences(text, "<rect class=\"regel-stapel\""));
+        Assert.Contains("<text class=\"regel-namn\" x=\"0\" y=\"14\">never-loads-css-or-js</text>", text);
+        Assert.Contains("<rect class=\"regel-stapel\" x=\"220\" y=\"3\" width=\"300\" height=\"14\" />", text);
+        Assert.Contains("<text class=\"regel-namn\" x=\"0\" y=\"58\">walks-order-ids</text>", text);
+        Assert.Contains("<rect class=\"regel-stapel\" x=\"220\" y=\"47\" width=\"0\" height=\"14\" />", text);
+    }
+
+    private static int CountOccurrences(string text, string part)
+    {
+        int count = 0;
+        int start = text.IndexOf(part, StringComparison.Ordinal);
+        while (start >= 0)
+        {
+            count = count + 1;
+            start = text.IndexOf(part, start + part.Length, StringComparison.Ordinal);
+        }
+        return count;
+    }
+
     [Fact]
     public async Task Page_SortsHighestScoreFirst()
     {

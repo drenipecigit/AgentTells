@@ -37,6 +37,9 @@ public class IndexModel : PageModel
     // How many visits are at or above Threshold.
     public int SuspiciousCount { get; private set; }
 
+    // For the rule chart: on how many visits each rule hit.
+    public List<RuleCount> RuleCounts { get; private set; } = new List<RuleCount>();
+
     // Highest score first.
     public List<VisitResult> Results { get; private set; } = new List<VisitResult>();
 
@@ -74,6 +77,8 @@ public class IndexModel : PageModel
                 SuspiciousCount = SuspiciousCount + 1;
             }
         }
+
+        RuleCounts = DashboardGraphics.RuleCounts(Results);
     }
 
     // Used by Sort: a negative number puts "first" before "second".

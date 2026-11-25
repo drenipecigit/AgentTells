@@ -59,6 +59,26 @@ public class DashboardEncodingTests : IDisposable
         return await response.Content.ReadAsStringAsync();
     }
 
+    // The timeline's tooltip (an SVG <title>) is log text in a new place. Same two layers there.
+    // The time must be readable, or the row gets no dot and no tooltip.
+    [Fact]
+    public async Task AttackText_InATimelineTooltip_IsEncoded()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        LogRow row = TestLogFile.MakeRow(1);
+        row.Method = ImageTag;
+        row.Path = "/" + ScriptTag;
+        TestLogFile.Insert(_logPath, row);
+
+        string text = await GetPageText();
+
+        Assert.Contains(
+            "<title>&quot;2026-11-23T14:05:09.123Z&quot; &quot;\\&quot;&gt;&lt;img src=x onerror=alert(1)&gt;&quot; " +
+            "&quot;/&lt;script&gt;alert(1)&lt;/script&gt;&quot; 200</title>", text);
+        Assert.DoesNotContain("<script", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<img", text, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
