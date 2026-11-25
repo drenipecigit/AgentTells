@@ -49,6 +49,8 @@ public class RuleCatalogTests
         RuleInfo info = RuleCatalog.Find(name)!;
 
         Assert.Null(info.MitreId);
+        // No technique, so no technique name either (Stryker: mutants 299 and 303 survived without this).
+        Assert.Equal("", info.MitreName);
         Assert.False(info.PartialFit);
         Assert.Equal(AttackPhase.None, info.Phase);
     }
