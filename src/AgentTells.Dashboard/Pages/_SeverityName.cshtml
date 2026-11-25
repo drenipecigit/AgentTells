@@ -1,0 +1,26 @@
+@model SeverityLevel
+@*
+    A severity level in Swedish words, with its color class. The model is a fixed level from Severity
+    (computed from the score, never from the log text). The word is always there, so color is never the
+    only signal.
+*@
+@if (Model == SeverityLevel.Critical)
+{
+    <span class="allvarlighet kritisk">Kritisk</span>
+}
+else if (Model == SeverityLevel.High)
+{
+    <span class="allvarlighet hog">H&ouml;g</span>
+}
+else if (Model == SeverityLevel.Medium)
+{
+    <span class="allvarlighet medel">Medel</span>
+}
+else if (Model == SeverityLevel.Low)
+{
+    <span class="allvarlighet lag">L&aring;g</span>
+}
+else
+{
+    <span class="allvarlighet info">Info</span>
+}

@@ -286,3 +286,96 @@ svg.regeldiagram {
     fill: #8b949e;
     font-size: 12px;
 }
+
+/* ---- Severity: the sensor's fixed scale. The word is always written next to the color. ---- */
+
+.allvarlighet {
+    display: inline-block;
+    padding: 1px 8px;
+    margin-left: 4px;
+    border-radius: 10px;
+    color: #0d1117;
+}
+
+.allvarlighet.info {
+    background: #8b949e;
+}
+
+.allvarlighet.lag {
+    background: #3fb950;
+}
+
+.allvarlighet.medel {
+    background: #d29922;
+}
+
+.allvarlighet.hog {
+    background: #db6d28;
+}
+
+.allvarlighet.kritisk {
+    background: #f85149;
+}
+
+/* ---- Attack phase and MITRE, inside each visit ---- */
+
+.soc {
+    padding: 0 12px 8px 12px;
+}
+
+h3 {
+    margin: 8px 0 4px 0;
+    font-size: 13px;
+    color: #8b949e;
+    font-weight: normal;
+}
+
+ol.faser {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.fas {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+}
+
+.fas + .fas::before {
+    content: "-> ";
+    color: #8b949e;
+}
+
+.fas.tand {
+    border-color: #f85149;
+    color: #f85149;
+}
+
+.fas.slackt {
+    color: #8b949e;
+}
+
+.fas-lage {
+    font-size: 11px;
+}
+
+ul.mitre {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.mitre-id {
+    color: #c9d1d9;
+}
+
+.passform {
+    color: #d29922;
+    font-size: 12px;
+}
+
+.mitre-adress {
+    color: #8b949e;
+    font-size: 12px;
+}

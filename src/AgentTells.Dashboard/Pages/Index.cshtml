@@ -52,6 +52,15 @@
             <span class="markor nara">N&auml;ra</span> @(Model.Threshold - DashboardLook.NearPoints)-@(Model.Threshold - 1)
             <span class="markor normal">Normal</span> 0-@(Model.Threshold - DashboardLook.NearPoints - 1)
         </p>
+        <p class="forklaring">
+            Allvarlighet:
+            <span class="allvarlighet info">Info</span> 0
+            <span class="allvarlighet lag">L&aring;g</span> @(Severity.LowFrom)-@(Severity.MediumFrom - 1)
+            <span class="allvarlighet medel">Medel</span> @(Severity.MediumFrom)-@(Severity.HighFrom - 1)
+            <span class="allvarlighet hog">H&ouml;g</span> @(Severity.HighFrom)-@(Severity.CriticalFrom - 1)
+            <span class="allvarlighet kritisk">Kritisk</span> @(Severity.CriticalFrom)+
+        </p>
+        <p class="hjalp" id="fast-skala">Allvarlighet f&ouml;ljer alltid sensorns fasta skala och &auml;ndras inte av gr&auml;nsen ovan.</p>
 
         <h2>Bes&ouml;k, h&ouml;gst po&auml;ng f&ouml;rst</h2>
         <p class="hjalp">Stapeln: po&auml;ng av h&ouml;gst @DashboardText.Number(DashboardGraphics.MaxScore()), strecket = gr&auml;nsen.
@@ -60,6 +69,7 @@
             <tr>
                 <th>Bes&ouml;k</th>
                 <th>L&auml;ge</th>
+                <th>Allvarlighet</th>
                 <th>Po&auml;ng</th>
                 <th>Stapel</th>
                 <th>Regler som slog till</th>
@@ -74,6 +84,7 @@
                 <tr class="@look">
                     <td>@(i + 1)</td>
                     <td>@await Html.PartialAsync("_LookName", look)</td>
+                    <td>@await Html.PartialAsync("_SeverityName", Severity.FromScore(result.Score))</td>
                     <td>@result.Score</td>
                     <td>
                         <svg class="stapel" viewBox="0 0 @DashboardText.Number(DashboardGraphics.BarLength) 14" width="@DashboardText.Number(DashboardGraphics.BarLength)" height="14">
@@ -133,7 +144,49 @@
             VisitResult result = Model.Results[i];
             string look = DashboardLook.ScoreClass(result.Score, Model.Threshold);
             <details class="@look">
-                <summary>Bes&ouml;k @(i + 1) - po&auml;ng @result.Score - @await Html.PartialAsync("_LookName", look)</summary>
+                <summary>Bes&ouml;k @(i + 1) - po&auml;ng @result.Score - @await Html.PartialAsync("_LookName", look) - @await Html.PartialAsync("_SeverityName", Severity.FromScore(result.Score))</summary>
+                <div class="soc">
+                    <h3>Angreppsfas</h3>
+                    <ol class="faser">
+                        @foreach (PhaseStep step in RuleCatalog.PhaseSteps(result.RulesHit))
+                        {
+                            <li class="fas @step.ClassName">@step.Label @if (step.Lit)
+                                {
+                                    <span class="fas-lage">(sedd)</span>
+                                }
+                                else
+                                {
+                                    <span class="fas-lage">(inte sedd)</span>
+                                }</li>
+                        }
+                    </ol>
+                    <h3>MITRE ATT&amp;CK</h3>
+                    <ul class="mitre">
+                        @if (result.RulesHit.Count == 0)
+                        {
+                            <li class="mitre-rad"><span class="ingen">(inga regler slog till)</span></li>
+                        }
+                        @foreach (string ruleName in result.RulesHit)
+                        {
+                            RuleInfo? info = RuleCatalog.Find(ruleName);
+                            <li class="mitre-rad"><span class="etikett">@ruleName</span>
+                                @if (info == null || info.MitreId == null)
+                                {
+                                    <span class="ingen">ingen MITRE-teknik (regeln beskriver klienten, inte vad den g&ouml;r)</span>
+                                }
+                                else
+                                {
+                                    <span class="mitre-id">@info.MitreId @info.MitreName</span>
+                                    @if (info.PartialFit)
+                                    {
+                                        <span class="passform">(delvis passform)</span>
+                                    }
+                                    <span class="mitre-adress">@RuleCatalog.MitreAddress(info.MitreId)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
                 <div class="rullbar">
                 <table class="rader">
                     <tr>

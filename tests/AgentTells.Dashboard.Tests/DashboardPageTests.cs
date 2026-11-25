@@ -188,6 +188,125 @@ public class DashboardPageTests : IDisposable
         Assert.Contains("<span class=\"ingen\">(inga)</span>", text);
     }
 
+    // ---- Severity, attack phase and MITRE (gren 2) ----
+
+    // The part of the page for one visit's rows: from its summary to the end of its details.
+    private static string VisitDetails(string text, int number)
+    {
+        string start = "<summary>Bes&ouml;k " + number + " - ";
+        int first = text.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(first >= 0, "No details for visit " + number);
+        int end = text.IndexOf("</details>", first, StringComparison.Ordinal);
+        return text.Substring(first, end - first);
+    }
+
+    // One rule's MITRE line inside a visit's details.
+    private static string MitreLine(string details, string ruleName)
+    {
+        string start = "<li class=\"mitre-rad\"><span class=\"etikett\">" + ruleName + "</span>";
+        int first = details.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(first >= 0, "No MITRE line for " + ruleName);
+        int end = details.IndexOf("</li>", first, StringComparison.Ordinal);
+        return details.Substring(first, end - first);
+    }
+
+    [Theory]
+    [InlineData("misstankt", "<span class=\"allvarlighet hog\">H&ouml;g</span>")]
+    [InlineData("nara", "<span class=\"allvarlighet medel\">Medel</span>")]
+    [InlineData("normal", "<span class=\"allvarlighet info\">Info</span>")]
+    public async Task EveryVisitRow_ShowsItsSeverity_InWords(string cssClass, string severity)
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        Assert.Contains(severity, RowWithClass(text, cssClass));
+    }
+
+    [Fact]
+    public async Task Page_SaysSeverityIsTheSensorsFixedScale()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        Assert.Contains("Allvarlighet f&ouml;ljer alltid sensorns fasta skala och &auml;ndras inte av gr&auml;nsen ovan.", text);
+        Assert.Contains("<span class=\"allvarlighet info\">Info</span> 0", text);
+        Assert.Contains("<span class=\"allvarlighet lag\">L&aring;g</span> 1-2", text);
+        Assert.Contains("<span class=\"allvarlighet medel\">Medel</span> 3-5", text);
+        Assert.Contains("<span class=\"allvarlighet hog\">H&ouml;g</span> 6-9", text);
+        Assert.Contains("<span class=\"allvarlighet kritisk\">Kritisk</span> 10+", text);
+    }
+
+    [Fact]
+    public async Task Details_ShowTheAttackPhases_LitByTheRulesThatHit()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        // Visit 1 (curl, never loads CSS/JS): recon only.
+        string curl = VisitDetails(text, 1);
+        Assert.Contains("<li class=\"fas tand\">Spaning", curl);
+        Assert.Contains("<li class=\"fas slackt\">Sondering", curl);
+        Assert.Contains("<li class=\"fas slackt\">Utnyttjande", curl);
+        // Visit 2 (asks for /admin): probe only.
+        string curious = VisitDetails(text, 2);
+        Assert.Contains("<li class=\"fas slackt\">Spaning", curious);
+        Assert.Contains("<li class=\"fas tand\">Sondering", curious);
+        // Visit 3 (browser): nothing lit.
+        Assert.DoesNotContain("fas tand", VisitDetails(text, 3));
+        // Color is not the only signal.
+        Assert.Contains("(sedd)", curl);
+        Assert.Contains("(inte sedd)", curl);
+    }
+
+    [Fact]
+    public async Task Details_ShowMitre_WithPartialFit_OnlyWhereItIsPartial()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        string cssJs = MitreLine(VisitDetails(text, 1), "never-loads-css-or-js");
+        Assert.Contains("T1594 Search Victim-Owned Websites", cssJs);
+        Assert.Contains("(delvis passform)", cssJs);
+        Assert.Contains("attack.mitre.org/techniques/T1594/", cssJs);
+
+        string hidden = MitreLine(VisitDetails(text, 2), "asks-for-hidden-path");
+        Assert.Contains("T1595.003 Active Scanning: Wordlist Scanning", hidden);
+        Assert.DoesNotContain("delvis passform", hidden);
+        Assert.Contains("attack.mitre.org/techniques/T1595/003/", hidden);
+
+        string headers = MitreLine(VisitDetails(text, 1), "tool-like-headers");
+        Assert.Contains("ingen MITRE-teknik", headers);
+
+        // The address is text, never a link to an outside page (F-5b).
+        Assert.DoesNotContain("<a ", text);
+        Assert.DoesNotContain("href=\"http", text);
+    }
+
+    [Fact]
+    public async Task Details_OrderWalk_IsT1190_PartialFit_AndExploit()
+    {
+        TestLogFile.CreateRealTable(_logPath);
+        TestLogFile.Insert(_logPath, BrowserRow(1, BrowserId, "/orders/1", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(2, BrowserId, "/css/site.css", "text/css,*/*;q=0.1", "no-cors", "style"));
+        TestLogFile.Insert(_logPath, BrowserRow(3, BrowserId, "/orders/2", "text/html", "navigate", "document"));
+        TestLogFile.Insert(_logPath, BrowserRow(4, BrowserId, "/orders/3", "text/html", "navigate", "document"));
+
+        string text = await GetPageText();
+
+        string details = VisitDetails(text, 1);
+        string walk = MitreLine(details, "walks-order-ids");
+        Assert.Contains("T1190 Exploit Public-Facing Application", walk);
+        Assert.Contains("(delvis passform)", walk);
+        Assert.Contains("<li class=\"fas tand\">Utnyttjande", details);
+        Assert.Contains("<li class=\"fas slackt\">Spaning", details);
+        // 6 points: High.
+        Assert.Contains("<span class=\"allvarlighet hog\">H&ouml;g</span>", details);
+    }
+
     // ---- The SVG pictures. Sizes are SVG attributes, colors are classes: no style anywhere. ----
 
     [Fact]
