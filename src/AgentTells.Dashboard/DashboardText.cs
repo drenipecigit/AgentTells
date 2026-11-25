@@ -30,15 +30,6 @@ public static class DashboardText
         return milliseconds.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    public static string YesOrNo(bool value)
-    {
-        if (value)
-        {
-            return "yes";
-        }
-        return "no";
-    }
-
     public static string TrueFalseOrNull(bool? value)
     {
         if (value == null)
@@ -60,20 +51,5 @@ public static class DashboardText
         }
         return "ClientIp + UserAgent, ClientIp=" + SafeText.Show(visit.ClientIp) +
             " UserAgent=" + SafeText.Show(visit.UserAgent);
-    }
-
-    public static string DescribeRulesHit(List<string> rulesHit)
-    {
-        if (rulesHit.Count == 0)
-        {
-            return "(none)";
-        }
-
-        List<string> shown = new List<string>();
-        foreach (string name in rulesHit)
-        {
-            shown.Add(SafeText.Show(name));
-        }
-        return string.Join(", ", shown);
     }
 }

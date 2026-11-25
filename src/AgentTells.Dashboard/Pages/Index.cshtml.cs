@@ -28,6 +28,15 @@ public class IndexModel : PageModel
 
     public int RowCount { get; private set; }
 
+    // The score from which a visit counts as suspicious on the page: the sensor's own threshold.
+    public int Threshold
+    {
+        get { return Suspicion.FromScore; }
+    }
+
+    // How many visits are at or above Threshold.
+    public int SuspiciousCount { get; private set; }
+
     // Highest score first.
     public List<VisitResult> Results { get; private set; } = new List<VisitResult>();
 
@@ -57,6 +66,14 @@ public class IndexModel : PageModel
         }
 
         Results.Sort(CompareForDisplay);
+
+        foreach (VisitResult result in Results)
+        {
+            if (result.Score >= Threshold)
+            {
+                SuspiciousCount = SuspiciousCount + 1;
+            }
+        }
     }
 
     // Used by Sort: a negative number puts "first" before "second".

@@ -4,56 +4,98 @@
     The dashboard page. Plain HTML and the dashboard's own stylesheet: no layout, no JavaScript, no forms.
     Every value is written with @, so Razor HTML-encodes it. Raw (unencoded) output is never used: log text
     is attacker text. A test scans this folder and fails if a raw-output helper ever appears.
+    Colors are CSS classes only. The page never writes a style itself (the policy would block it).
+    Swedish letters are written as HTML entities, because the files must be ASCII.
     Reload the page to see new rows.
 *@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sv">
 <head>
     <meta charset="utf-8" />
-    <title>AgentTells dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentTells - &ouml;vervakning</title>
     <link rel="stylesheet" href="/css/dashboard.css" />
 </head>
 <body>
-    <h1>AgentTells dashboard</h1>
-    <p>Log file: @Model.LogPath</p>
+    <header class="sidhuvud">
+        <h1>AgentTells &ouml;vervakning</h1>
+        <p class="loggfil">Loggfil: @Model.LogPath</p>
+    </header>
 
     @if (Model.ErrorMessage != null)
     {
-        <p>Could not read the log file: @DashboardText.Show(Model.ErrorMessage)</p>
+        <p class="fel">Kunde inte l&auml;sa loggfilen: @DashboardText.Show(Model.ErrorMessage)</p>
     }
     else
     {
-        <p>Visits: @Model.Results.Count (rows: @Model.RowCount). Suspicious from score @Suspicion.FromScore. Highest score first.</p>
+        <section class="kortrad">
+            <div class="kort">
+                <span class="kort-namn">Bes&ouml;k</span>
+                <span class="kort-tal" id="antal-besok">@Model.Results.Count</span>
+            </div>
+            <div class="kort misstankt">
+                <span class="kort-namn">Misst&auml;nkta</span>
+                <span class="kort-tal" id="antal-misstankta">@Model.SuspiciousCount</span>
+            </div>
+            <div class="kort">
+                <span class="kort-namn">Anrop</span>
+                <span class="kort-tal" id="antal-anrop">@Model.RowCount</span>
+            </div>
+            <div class="kort">
+                <span class="kort-namn">Gr&auml;ns</span>
+                <span class="kort-tal" id="grans">@Model.Threshold</span>
+            </div>
+        </section>
 
-        <table border="1">
+        <p class="forklaring">
+            <span class="markor misstankt">Misst&auml;nkt</span> @(Model.Threshold)+ po&auml;ng
+            <span class="markor nara">N&auml;ra</span> @(Model.Threshold - DashboardLook.NearPoints)-@(Model.Threshold - 1)
+            <span class="markor normal">Normal</span> 0-@(Model.Threshold - DashboardLook.NearPoints - 1)
+        </p>
+
+        <h2>Bes&ouml;k, h&ouml;gst po&auml;ng f&ouml;rst</h2>
+        <table class="besok">
             <tr>
-                <th>Visit</th>
-                <th>Suspicious</th>
-                <th>Score</th>
-                <th>Rules hit</th>
-                <th>Rows</th>
-                <th>Grouped by</th>
+                <th>Bes&ouml;k</th>
+                <th>L&auml;ge</th>
+                <th>Po&auml;ng</th>
+                <th>Regler som slog till</th>
+                <th>Rader</th>
+                <th>Grupperat p&aring;</th>
             </tr>
             @for (int i = 0; i < Model.Results.Count; i++)
             {
                 VisitResult result = Model.Results[i];
-                <tr>
+                string look = DashboardLook.ScoreClass(result.Score, Model.Threshold);
+                <tr class="@look">
                     <td>@(i + 1)</td>
-                    <td>@DashboardText.YesOrNo(result.IsSuspicious)</td>
+                    <td>@await Html.PartialAsync("_LookName", look)</td>
                     <td>@result.Score</td>
-                    <td>@DashboardText.DescribeRulesHit(result.RulesHit)</td>
+                    <td>
+                        @if (result.RulesHit.Count == 0)
+                        {
+                            <span class="ingen">(inga)</span>
+                        }
+                        @foreach (string ruleName in result.RulesHit)
+                        {
+                            <span class="etikett">@ruleName</span>
+                        }
+                    </td>
                     <td>@result.Visit.Rows.Count</td>
-                    <td>@DashboardText.DescribeGrouping(result.Visit)</td>
+                    <td class="grupp">@DashboardText.DescribeGrouping(result.Visit)</td>
                 </tr>
             }
         </table>
 
+        <h2>Alla rader per bes&ouml;k</h2>
         @for (int i = 0; i < Model.Results.Count; i++)
         {
             VisitResult result = Model.Results[i];
-            <details>
-                <summary>Visit @(i + 1) - score @result.Score - suspicious: @DashboardText.YesOrNo(result.IsSuspicious)</summary>
-                <table border="1">
+            string look = DashboardLook.ScoreClass(result.Score, Model.Threshold);
+            <details class="@look">
+                <summary>Bes&ouml;k @(i + 1) - po&auml;ng @result.Score - @await Html.PartialAsync("_LookName", look)</summary>
+                <div class="rullbar">
+                <table class="rader">
                     <tr>
                         <th>Id</th>
                         <th>TimeUtc</th>
@@ -94,6 +136,7 @@
                         </tr>
                     }
                 </table>
+                </div>
             </details>
         }
     }

@@ -1,8 +1,216 @@
 /* The dashboard's own stylesheet. The only file in wwwroot.
-   ASCII only. It loads nothing else: no fonts, no pictures, no other stylesheets. */
+   ASCII only. It loads nothing else: no fonts, no pictures, no other stylesheets.
+   Colors are given to CSS classes. The page itself never writes a style (the policy blocks that). */
+
+/* ---- Base: dark theme ---- */
 
 body {
+    margin: 0;
+    padding: 16px 24px;
     background: #0d1117;
     color: #c9d1d9;
     font-family: Consolas, "Courier New", monospace;
+    font-size: 14px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 22px;
+    color: #58a6ff;
+}
+
+h2 {
+    margin: 24px 0 8px 0;
+    font-size: 16px;
+    color: #c9d1d9;
+    border-bottom: 1px solid #30363d;
+    padding-bottom: 4px;
+}
+
+.sidhuvud {
+    border-bottom: 1px solid #30363d;
+    padding-bottom: 8px;
+}
+
+.loggfil {
+    margin: 4px 0 0 0;
+    color: #8b949e;
+    font-size: 12px;
+}
+
+.fel {
+    padding: 12px;
+    background: #161b22;
+    border: 1px solid #f85149;
+    color: #f85149;
+}
+
+/* ---- Overview cards ---- */
+
+.kortrad {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.kort {
+    min-width: 140px;
+    padding: 12px 16px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+}
+
+.kort-namn {
+    display: block;
+    color: #8b949e;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.kort-tal {
+    display: block;
+    margin-top: 4px;
+    font-size: 28px;
+    color: #c9d1d9;
+}
+
+.kort.misstankt {
+    border-color: #f85149;
+}
+
+.kort.misstankt .kort-tal {
+    color: #f85149;
+}
+
+/* ---- The three levels: red, yellow, green. The text next to the color says the same thing. ---- */
+
+.markor {
+    display: inline-block;
+    padding: 1px 8px;
+    margin-left: 12px;
+    border-radius: 10px;
+    color: #0d1117;
+}
+
+.markor.misstankt {
+    background: #f85149;
+}
+
+.markor.nara {
+    background: #d29922;
+}
+
+.markor.normal {
+    background: #3fb950;
+}
+
+.forklaring {
+    color: #8b949e;
+}
+
+/* ---- Visit table ---- */
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    text-align: left;
+    padding: 6px 8px;
+    color: #8b949e;
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    font-weight: normal;
+}
+
+td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #21262d;
+    vertical-align: top;
+}
+
+tr.misstankt td:first-child {
+    border-left: 4px solid #f85149;
+}
+
+tr.nara td:first-child {
+    border-left: 4px solid #d29922;
+}
+
+tr.normal td:first-child {
+    border-left: 4px solid #3fb950;
+}
+
+tr.misstankt .lage {
+    color: #f85149;
+}
+
+tr.nara .lage {
+    color: #d29922;
+}
+
+tr.normal .lage {
+    color: #3fb950;
+}
+
+.grupp {
+    color: #8b949e;
+    font-size: 12px;
+    word-break: break-all;
+}
+
+/* ---- Rule names as small labels ---- */
+
+.etikett {
+    display: inline-block;
+    margin: 1px 2px;
+    padding: 1px 6px;
+    background: #1f2a37;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    color: #58a6ff;
+    font-size: 12px;
+}
+
+.ingen {
+    color: #8b949e;
+}
+
+/* ---- Every row of a visit ---- */
+
+details {
+    margin: 6px 0;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+}
+
+details.misstankt {
+    border-left: 4px solid #f85149;
+}
+
+details.nara {
+    border-left: 4px solid #d29922;
+}
+
+details.normal {
+    border-left: 4px solid #3fb950;
+}
+
+summary {
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+.rullbar {
+    overflow-x: auto;
+    padding: 0 12px 12px 12px;
+}
+
+table.rader td {
+    font-size: 12px;
+    white-space: nowrap;
 }

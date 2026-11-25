@@ -14,13 +14,6 @@ public class DashboardTextTests
     }
 
     [Fact]
-    public void YesOrNo_ShowsBoth()
-    {
-        Assert.Equal("yes", DashboardText.YesOrNo(true));
-        Assert.Equal("no", DashboardText.YesOrNo(false));
-    }
-
-    [Fact]
     public void Numbers_UseInvariantCulture()
     {
         // On a Swedish machine the current culture would write 1,50.
@@ -50,12 +43,5 @@ public class DashboardTextTests
 
         Assert.Equal("cookie, VisitorId=\"abc\"", DashboardText.DescribeGrouping(byCookie));
         Assert.Equal("ClientIp + UserAgent, ClientIp=\"127.0.0.1\" UserAgent=null", DashboardText.DescribeGrouping(byIp));
-    }
-
-    [Fact]
-    public void DescribeRulesHit_NoneOrAList()
-    {
-        Assert.Equal("(none)", DashboardText.DescribeRulesHit(new List<string>()));
-        Assert.Equal("\"a\", \"b\"", DashboardText.DescribeRulesHit(new List<string> { "a", "b" }));
     }
 }

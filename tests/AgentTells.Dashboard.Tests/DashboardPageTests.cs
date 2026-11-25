@@ -88,8 +88,65 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        Assert.Contains("Visits: 3 (rows: 6)", text);
-        Assert.Contains("Suspicious from score 6", text);
+        // The four cards at the top: visits, suspicious, requests (rows) and the threshold.
+        Assert.Contains("id=\"antal-besok\">3</span>", text);
+        Assert.Contains("id=\"antal-misstankta\">1</span>", text);
+        Assert.Contains("id=\"antal-anrop\">6</span>", text);
+        Assert.Contains("id=\"grans\">6</span>", text);
+    }
+
+    [Fact]
+    public async Task Page_IsSwedish()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        Assert.Contains("<html lang=\"sv\">", text);
+        Assert.Contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />", text);
+        Assert.Contains("Misst&auml;nkta", text);
+        Assert.Contains("Gr&auml;ns", text);
+    }
+
+    [Fact]
+    public async Task Page_HasALegend_ForTheThreeColors()
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        Assert.Contains("<span class=\"markor misstankt\">Misst&auml;nkt</span> 6+", text);
+        Assert.Contains("<span class=\"markor nara\">N&auml;ra</span> 3-5", text);
+        Assert.Contains("<span class=\"markor normal\">Normal</span> 0-2", text);
+    }
+
+    // Color is never the only signal: every visit row also says in words what its color means.
+    [Theory]
+    [InlineData("misstankt", "Misst&auml;nkt", "8")]
+    [InlineData("nara", "N&auml;ra", "5")]
+    [InlineData("normal", "Normal", "0")]
+    public async Task EveryVisitRow_HasItsColorClass_AndTheSameMeaningInText(string cssClass, string word, string score)
+    {
+        WriteThreeVisits();
+
+        string text = await GetPageText();
+
+        string row = RowWithClass(text, cssClass);
+        Assert.Contains("<span class=\"lage\">" + word + "</span>", row);
+        Assert.Contains("<td>" + score + "</td>", row);
+    }
+
+    // The part of the page from <tr class="..."> to the next </tr>. Exactly one such row must exist.
+    private static string RowWithClass(string text, string cssClass)
+    {
+        string start = "<tr class=\"" + cssClass + "\">";
+        int first = text.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(first >= 0, "No row with class " + cssClass);
+        int again = text.IndexOf(start, first + start.Length, StringComparison.Ordinal);
+        Assert.True(again < 0, "More than one row with class " + cssClass);
+
+        int end = text.IndexOf("</tr>", first, StringComparison.Ordinal);
+        return text.Substring(first, end - first);
     }
 
     [Fact]
@@ -99,14 +156,18 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        // Every value is shown the same way as in the visit report (SafeText), then HTML-encoded: " is &quot;.
-        Assert.Contains("Visit 1 - score 8 - suspicious: yes", text);
-        Assert.Contains(
-            "&quot;never-loads-css-or-js&quot;, &quot;tool-like-headers&quot;, &quot;suspicious-user-agent&quot;", text);
-        Assert.Contains("Visit 2 - score 5 - suspicious: no", text);
-        Assert.Contains("&quot;asks-for-hidden-path&quot;", text);
-        Assert.Contains("Visit 3 - score 0 - suspicious: no", text);
-        Assert.Contains("(none)", text);
+        // Rule names come from the rules in the code (IRule.Name), not from the log, so they are shown as
+        // small labels without SafeText's quotes. Razor still HTML-encodes them.
+        Assert.Contains("Bes&ouml;k 1 - po&auml;ng 8", text);
+        // In the order the rules were checked.
+        int css = text.IndexOf("<span class=\"etikett\">never-loads-css-or-js</span>", StringComparison.Ordinal);
+        int headers = text.IndexOf("<span class=\"etikett\">tool-like-headers</span>", StringComparison.Ordinal);
+        int agent = text.IndexOf("<span class=\"etikett\">suspicious-user-agent</span>", StringComparison.Ordinal);
+        Assert.True(css >= 0 && css < headers && headers < agent, "The rule labels are missing or out of order");
+        Assert.Contains("Bes&ouml;k 2 - po&auml;ng 5", text);
+        Assert.Contains("<span class=\"etikett\">asks-for-hidden-path</span>", text);
+        Assert.Contains("Bes&ouml;k 3 - po&auml;ng 0", text);
+        Assert.Contains("<span class=\"ingen\">(inga)</span>", text);
     }
 
     [Fact]
@@ -116,9 +177,9 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        int first = text.IndexOf("Visit 1 - score 8", StringComparison.Ordinal);
-        int second = text.IndexOf("Visit 2 - score 5", StringComparison.Ordinal);
-        int third = text.IndexOf("Visit 3 - score 0", StringComparison.Ordinal);
+        int first = text.IndexOf("Bes&ouml;k 1 - po&auml;ng 8", StringComparison.Ordinal);
+        int second = text.IndexOf("Bes&ouml;k 2 - po&auml;ng 5", StringComparison.Ordinal);
+        int third = text.IndexOf("Bes&ouml;k 3 - po&auml;ng 0", StringComparison.Ordinal);
         Assert.True(first >= 0 && first < second && second < third, "Visits are not sorted by score");
     }
 
@@ -193,7 +254,7 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        Assert.Contains("Log file: ", text);
+        Assert.Contains("Loggfil: ", text);
         Assert.Contains(Path.GetFileName(_folder.FolderPath), text);
         Assert.Contains("requestlog.db", text);
     }
@@ -271,7 +332,8 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        Assert.Contains("Visits: 0 (rows: 0)", text);
+        Assert.Contains("id=\"antal-besok\">0</span>", text);
+        Assert.Contains("id=\"antal-anrop\">0</span>", text);
     }
 
     [Fact]
@@ -294,7 +356,8 @@ public class DashboardPageTests : IDisposable
         string text = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Contains("Could not read the log file", text);
+        Assert.Contains("Kunde inte l&auml;sa loggfilen", text);
+        // The reader's own message (English, from the visit report) is shown as it is, through SafeText.
         Assert.Contains("The file does not exist.", text);
         Assert.Empty(_folder.FileNames());
     }
@@ -308,8 +371,8 @@ public class DashboardPageTests : IDisposable
         string text = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Contains("Could not read the log file", text);
-        Assert.DoesNotContain("Visits:", text);
+        Assert.Contains("Kunde inte l&auml;sa loggfilen", text);
+        Assert.DoesNotContain("antal-besok", text);
     }
 
     [Fact]
@@ -351,7 +414,7 @@ public class DashboardPageTests : IDisposable
         TestLogFile.Insert(_logPath, TestLogFile.MakeRow(99));
 
         string text = await GetPageText();
-        Assert.Contains("rows: 7", text);
+        Assert.Contains("id=\"antal-anrop\">7</span>", text);
     }
 
     [Fact]
@@ -364,7 +427,9 @@ public class DashboardPageTests : IDisposable
         TestLogFile.Insert(_logPath, TestLogFile.MakeRow(1));
         string second = await GetPageText();
 
-        Assert.Contains("Visits: 0 (rows: 0)", first);
-        Assert.Contains("Visits: 1 (rows: 1)", second);
+        Assert.Contains("id=\"antal-besok\">0</span>", first);
+        Assert.Contains("id=\"antal-anrop\">0</span>", first);
+        Assert.Contains("id=\"antal-besok\">1</span>", second);
+        Assert.Contains("id=\"antal-anrop\">1</span>", second);
     }
 }

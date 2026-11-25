@@ -1,0 +1,17 @@
+@model string
+@*
+    The meaning of a color class in words, so color is never the only signal.
+    The model is one of the class names from DashboardLook (fixed text in the code, never from the log).
+*@
+@if (Model == DashboardLook.Suspicious)
+{
+    <span class="lage">Misst&auml;nkt</span>
+}
+else if (Model == DashboardLook.Near)
+{
+    <span class="lage">N&auml;ra</span>
+}
+else
+{
+    <span class="lage">Normal</span>
+}
