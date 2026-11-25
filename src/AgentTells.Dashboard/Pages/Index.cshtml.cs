@@ -1,6 +1,7 @@
 using AgentTells.Sensor;
 using AgentTells.VisitReport;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Primitives;
 
 namespace AgentTells.Dashboard.Pages;
 
@@ -28,14 +29,29 @@ public class IndexModel : PageModel
 
     public int RowCount { get; private set; }
 
-    // The score from which a visit counts as suspicious on the page: the sensor's own threshold.
-    public int Threshold
+    // The score from which a visit counts as suspicious ON THE PAGE. The sensor's own threshold, unless the
+    // person chose a what-if threshold with ?grans= (only 5, 6, 8 or 10). It only changes what the page
+    // shows: the color, the "Misstankta" card, the filter and the marker. The sensor, its threshold and
+    // the severity scale are never changed by it.
+    public int Threshold { get; private set; } = Suspicion.FromScore;
+
+    // The sensor's own threshold, shown next to a chosen one.
+    public int SensorThreshold
     {
         get { return Suspicion.FromScore; }
     }
 
-    // How many visits are at or above Threshold.
+    // Which visits are listed: DashboardQuery.FilterAll, FilterSuspicious or FilterNotSuspicious.
+    public string Filter { get; private set; } = DashboardQuery.FilterAll;
+
+    // true = the page reloads itself every 10 seconds (a meta refresh, no JavaScript).
+    public bool Live { get; private set; }
+
+    // How many visits are at or above Threshold (all visits, not only the listed ones).
     public int SuspiciousCount { get; private set; }
+
+    // The visits the filter lets through, each with its number in the full list.
+    public List<ShownVisit> Shown { get; private set; } = new List<ShownVisit>();
 
     // For the rule chart: on how many visits each rule hit.
     public List<RuleCount> RuleCounts { get; private set; } = new List<RuleCount>();
@@ -46,6 +62,11 @@ public class IndexModel : PageModel
     // A GET only reads. It never changes anything.
     public void OnGet()
     {
+        // The choices first, so even the error page keeps them (live mode then shows when the file is back).
+        Threshold = DashboardQuery.ReadThreshold(OnlyValue("grans"));
+        Filter = DashboardQuery.ReadFilter(OnlyValue("visa"));
+        Live = DashboardQuery.ReadLive(OnlyValue("live"));
+
         List<LogRow> rows;
         try
         {
@@ -78,7 +99,31 @@ public class IndexModel : PageModel
             }
         }
 
+        for (int i = 0; i < Results.Count; i++)
+        {
+            VisitResult result = Results[i];
+            if (DashboardQuery.Shows(Filter, result.Score, Threshold))
+            {
+                ShownVisit shown = new ShownVisit();
+                shown.Number = i + 1;
+                shown.Result = result;
+                Shown.Add(shown);
+            }
+        }
+
         RuleCounts = DashboardGraphics.RuleCounts(Results);
+    }
+
+    // The parameter's value only when it is in the query exactly once. Missing, or sent twice
+    // (?grans=5&grans=8), gives null, and the reader then picks the default. No guessing which one counts.
+    private string? OnlyValue(string name)
+    {
+        StringValues values = Request.Query[name];
+        if (values.Count == 1)
+        {
+            return values[0];
+        }
+        return null;
     }
 
     // Used by Sort: a negative number puts "first" before "second".

@@ -105,6 +105,28 @@ public class DashboardSourceTests
         return files;
     }
 
+    // Like CountOccurrences, but "threshold" must be a whole word: "List<int> thresholds" is not a compare.
+    // (Found in commit 2.4: the plain text search counted that line as "> threshold".)
+    private static int CountCompares(string text, string part)
+    {
+        int count = 0;
+        int start = text.IndexOf(part, StringComparison.Ordinal);
+        while (start >= 0)
+        {
+            int end = start + part.Length;
+            bool letterBefore = start > 0 && char.IsLetterOrDigit(text[start - 1]);
+            bool letterAfter = end < text.Length && char.IsLetterOrDigit(text[end]);
+            bool wordBefore = part.StartsWith("threshold", StringComparison.Ordinal) && letterBefore;
+            bool wordAfter = part.EndsWith("threshold", StringComparison.Ordinal) && letterAfter;
+            if (!wordBefore && !wordAfter)
+            {
+                count = count + 1;
+            }
+            start = text.IndexOf(part, end, StringComparison.Ordinal);
+        }
+        return count;
+    }
+
     // One compare against the threshold for the whole page: DashboardLook.IsSuspicious. Mutant 148 in
     // report 17 showed the same compare written in two places, so one of them was not tested.
     // This scan reads text only: it catches the usual copy, not every way to write a compare.
@@ -116,18 +138,18 @@ public class DashboardSourceTests
         foreach (string path in DashboardCodeFiles())
         {
             string text = File.ReadAllText(path).ToLowerInvariant();
-            int here = CountOccurrences(text, ">= threshold");
+            int here = CountCompares(text, ">= threshold");
             if (here > 0)
             {
                 foundIn = foundIn + Path.GetFileName(path) + " ";
             }
             atOrAbove = atOrAbove + here;
 
-            Assert.True(CountOccurrences(text, "> threshold") == 0, "\"> threshold\" in " + path);
-            Assert.True(CountOccurrences(text, "<= threshold") == 0, "\"<= threshold\" in " + path);
-            Assert.True(CountOccurrences(text, "< threshold") == 0, "\"< threshold\" in " + path);
-            Assert.True(CountOccurrences(text, "threshold >") == 0, "\"threshold >\" in " + path);
-            Assert.True(CountOccurrences(text, "threshold <") == 0, "\"threshold <\" in " + path);
+            Assert.True(CountCompares(text, "> threshold") == 0, "\"> threshold\" in " + path);
+            Assert.True(CountCompares(text, "<= threshold") == 0, "\"<= threshold\" in " + path);
+            Assert.True(CountCompares(text, "< threshold") == 0, "\"< threshold\" in " + path);
+            Assert.True(CountCompares(text, "threshold >") == 0, "\"threshold >\" in " + path);
+            Assert.True(CountCompares(text, "threshold <") == 0, "\"threshold <\" in " + path);
         }
 
         Assert.True(atOrAbove == 1, "\">= threshold\" " + atOrAbove + " times, in: " + foundIn);

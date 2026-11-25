@@ -401,3 +401,30 @@ table.bevis td {
     font-size: 12px;
     white-space: nowrap;
 }
+
+/* ---- Choices as plain links: what-if threshold, filter, live mode ---- */
+
+.valrad {
+    margin: 12px 0 0 0;
+    font-size: 13px;
+}
+
+.val-namn {
+    margin: 0 4px 0 12px;
+    color: #8b949e;
+}
+
+.val {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    color: #58a6ff;
+    text-decoration: none;
+}
+
+.val.aktiv {
+    background: #1f6feb;
+    border-color: #1f6feb;
+    color: #ffffff;
+}

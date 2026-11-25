@@ -281,9 +281,21 @@ public class DashboardPageTests : IDisposable
         string headers = MitreLine(VisitDetails(text, 1), "tool-like-headers");
         Assert.Contains("ingen MITRE-teknik", headers);
 
-        // The address is text, never a link to an outside page (F-5b).
-        Assert.DoesNotContain("<a ", text);
+        // The address is text, never a link to an outside page (F-5b): the MITRE line has no link at all,
+        // and every link on the page goes to the dashboard itself (its own choices and stylesheet).
+        Assert.DoesNotContain("<a ", cssJs);
+        Assert.DoesNotContain("<a ", hidden);
         Assert.DoesNotContain("href=\"http", text);
+        Assert.DoesNotContain("href=\"//", text);
+        int href = text.IndexOf("href=\"", StringComparison.Ordinal);
+        while (href >= 0)
+        {
+            string rest = text.Substring(href + 6);
+            bool ownChoice = rest.StartsWith("/?grans=", StringComparison.Ordinal);
+            bool ownStylesheet = rest.StartsWith("/css/dashboard.css\"", StringComparison.Ordinal);
+            Assert.True(ownChoice || ownStylesheet, "A link that is not the dashboard's own: " + rest.Substring(0, 40));
+            href = text.IndexOf("href=\"", href + 6, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

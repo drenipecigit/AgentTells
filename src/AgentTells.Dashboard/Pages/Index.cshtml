@@ -15,12 +15,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AgentTells - &ouml;vervakning</title>
     <link rel="stylesheet" href="/css/dashboard.css" />
+    @if (Model.Live)
+    {
+        @* Live mode: the browser loads the same address again after 10 seconds (a plain GET, no JavaScript). *@
+        <meta http-equiv="refresh" content="10" />
+    }
 </head>
 <body>
     <header class="sidhuvud">
         <h1>AgentTells &ouml;vervakning</h1>
         <p class="loggfil">Loggfil: @Model.LogPath</p>
     </header>
+
+    @* The choices are plain links. Every href is built from allow-listed values only (DashboardQuery.Link). *@
+    <nav class="valrad">
+        <span class="val-namn">Gr&auml;ns:</span>
+        @foreach (int choice in DashboardQuery.Thresholds())
+        {
+            <a class="@DashboardQuery.LinkClass(choice == Model.Threshold)" href="@DashboardQuery.Link(choice, Model.Filter, Model.Live)">@choice</a>
+        }
+        <span class="val-namn">Visa:</span>
+        <a class="@DashboardQuery.LinkClass(Model.Filter == DashboardQuery.FilterAll)" href="@DashboardQuery.Link(Model.Threshold, DashboardQuery.FilterAll, Model.Live)">Alla</a>
+        <a class="@DashboardQuery.LinkClass(Model.Filter == DashboardQuery.FilterSuspicious)" href="@DashboardQuery.Link(Model.Threshold, DashboardQuery.FilterSuspicious, Model.Live)">Misst&auml;nkta</a>
+        <a class="@DashboardQuery.LinkClass(Model.Filter == DashboardQuery.FilterNotSuspicious)" href="@DashboardQuery.Link(Model.Threshold, DashboardQuery.FilterNotSuspicious, Model.Live)">Inte misst&auml;nkta</a>
+        <span class="val-namn">Live:</span>
+        <a class="@DashboardQuery.LinkClass(Model.Live)" href="@DashboardQuery.Link(Model.Threshold, Model.Filter, true)">P&aring;</a>
+        <a class="@DashboardQuery.LinkClass(!Model.Live)" href="@DashboardQuery.Link(Model.Threshold, Model.Filter, false)">Av</a>
+        @if (Model.Live)
+        {
+            <span class="hjalp">Laddar om var 10:e sekund.</span>
+        }
+    </nav>
 
     @if (Model.ErrorMessage != null)
     {
@@ -47,6 +72,9 @@
             </div>
         </section>
 
+        <p class="hjalp" id="vald-grans">Gr&auml;ns: @Model.Threshold (sensorns gr&auml;ns: @Model.SensorThreshold) - bara visning.
+            Den styr f&auml;rg, kortet Misst&auml;nkta, filtret och strecket. Sensorn &auml;ndras inte.</p>
+
         <p class="forklaring">
             <span class="markor misstankt">Misst&auml;nkt</span> @(Model.Threshold)+ po&auml;ng
             <span class="markor nara">N&auml;ra</span> @(Model.Threshold - DashboardLook.NearPoints)-@(Model.Threshold - 1)
@@ -65,6 +93,10 @@
         <h2>Bes&ouml;k, h&ouml;gst po&auml;ng f&ouml;rst</h2>
         <p class="hjalp">Stapeln: po&auml;ng av h&ouml;gst @DashboardText.Number(DashboardGraphics.MaxScore()), strecket = gr&auml;nsen.
             Tidslinjen: en prick per rad, r&ouml;d = svar 400 eller h&ouml;gre. H&aring;ll musen &ouml;ver en prick f&ouml;r detaljer.</p>
+        @if (Model.Shown.Count == 0)
+        {
+            <p class="ingen" id="inga-visade">Inga bes&ouml;k att visa med det h&auml;r filtret.</p>
+        }
         <table class="besok">
             <tr>
                 <th>Bes&ouml;k</th>
@@ -77,12 +109,12 @@
                 <th>Tidslinje</th>
                 <th>Grupperat p&aring;</th>
             </tr>
-            @for (int i = 0; i < Model.Results.Count; i++)
+            @foreach (ShownVisit shown in Model.Shown)
             {
-                VisitResult result = Model.Results[i];
+                VisitResult result = shown.Result;
                 string look = DashboardLook.ScoreClass(result.Score, Model.Threshold);
                 <tr class="@look">
-                    <td>@(i + 1)</td>
+                    <td>@shown.Number</td>
                     <td>@await Html.PartialAsync("_LookName", look)</td>
                     <td>@await Html.PartialAsync("_SeverityName", Severity.FromScore(result.Score))</td>
                     <td>@result.Score</td>
@@ -139,12 +171,12 @@
         </svg>
 
         <h2>Alla rader per bes&ouml;k</h2>
-        @for (int i = 0; i < Model.Results.Count; i++)
+        @foreach (ShownVisit shown in Model.Shown)
         {
-            VisitResult result = Model.Results[i];
+            VisitResult result = shown.Result;
             string look = DashboardLook.ScoreClass(result.Score, Model.Threshold);
             <details class="@look">
-                <summary>Bes&ouml;k @(i + 1) - po&auml;ng @result.Score - @await Html.PartialAsync("_LookName", look) - @await Html.PartialAsync("_SeverityName", Severity.FromScore(result.Score))</summary>
+                <summary>Bes&ouml;k @shown.Number - po&auml;ng @result.Score - @await Html.PartialAsync("_LookName", look) - @await Html.PartialAsync("_SeverityName", Severity.FromScore(result.Score))</summary>
                 <div class="soc">
                     <h3>Angreppsfas</h3>
                     <ol class="faser">
