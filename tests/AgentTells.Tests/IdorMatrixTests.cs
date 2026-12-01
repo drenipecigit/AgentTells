@@ -147,6 +147,24 @@ public class IdorMatrixTestsFlagOff : IdorMatrixTestsBase
         }
         Assert.Equal(HttpStatusCode.NotFound, bertilsResponse.StatusCode);
     }
+
+    // The owner check is in OnGet. A method with no handler (OPTIONS has no OnOptions)
+    // must not get past it and show the page anyway.
+    [Fact]
+    public async Task Anna_OptionsOnBertilsOrder_LooksExactlyLikeAnOrderThatDoesNotExist()
+    {
+        using HttpClient client = await LoggedInAsAsync(1);
+
+        HttpRequestMessage optionsRequest = new HttpRequestMessage(HttpMethod.Options, "/orders/2");
+        HttpResponseMessage optionsResponse = await client.SendAsync(optionsRequest);
+        byte[] optionsBody = await optionsResponse.Content.ReadAsByteArrayAsync();
+
+        HttpResponseMessage missingResponse = await client.GetAsync("/orders/99");
+        byte[] missingBody = await missingResponse.Content.ReadAsByteArrayAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, optionsResponse.StatusCode);
+        Assert.Equal(missingBody, optionsBody);
+    }
 }
 
 public class IdorMatrixTestsFlagOn : IdorMatrixTestsBase

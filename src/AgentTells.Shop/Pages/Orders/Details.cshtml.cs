@@ -2,6 +2,7 @@ using AgentTells.Shop.Data;
 using AgentTells.Shop.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace AgentTells.Shop.Pages.Orders;
@@ -44,5 +45,17 @@ public class DetailsModel : PageModel
 
         Order = order;
         return Page();
+    }
+
+    // Runs before the handler. Razor Pages still draws the page when the request method has no
+    // handler here (for example OPTIONS, since there is no OnOptions). Then OnGet and its owner
+    // check never run, and the visitor gets 200 instead of 404.
+    // So: no handler means 404, the same answer as an order that does not exist.
+    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    {
+        if (context.HandlerMethod == null)
+        {
+            context.Result = NotFound();
+        }
     }
 }
