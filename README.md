@@ -20,3 +20,7 @@ Hardening:
 
 CodeQL is not enabled while the repository is private. When it goes public, CodeQL will be added as its own job,
 and only that job gets `security-events: write` (needed to upload the results).
+
+## Experiment
+
+The sensor against real visitors (humans, a slow script and a blind LLM agent): [docs/experiment-phase5.md](docs/experiment-phase5.md).
