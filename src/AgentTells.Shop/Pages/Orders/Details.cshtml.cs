@@ -47,9 +47,10 @@ public class DetailsModel : PageModel
         return Page();
     }
 
-    // Runs before the handler. Razor Pages still draws the page when the request method has no
-    // handler here (for example OPTIONS, since there is no OnOptions). Then OnGet and its owner
-    // check never run, and the visitor gets 200 instead of 404.
+    // Runs before the handler. When the request method has no handler here (for example OPTIONS,
+    // since there is no OnOptions), Razor Pages does not run OnGet, so the owner check never runs.
+    // Without this method the answer is 200 with an empty body (seen with curl against the real
+    // server): no order data, but a different answer than for an order that does not exist.
     // So: no handler means 404, the same answer as an order that does not exist.
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
