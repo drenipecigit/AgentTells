@@ -162,7 +162,7 @@ public class CalibrationTests
     }
 
     [Fact]
-    public void Scanner_TenProbesIn100Ms_ScoresSixteen()
+    public void Scanner_TenProbesIn100Ms_ScoresNineteen()
     {
         // Lab flag ON: the four /admin spellings the server routes to the admin page answer 200.
         string userAgent = "python-requests/2.32.3";
@@ -183,13 +183,15 @@ public class CalibrationTests
         Assert.Equal(new List<string>
         {
             "never-loads-css-or-js", "asks-for-hidden-path", "tool-like-headers", "suspicious-user-agent", "too-fast",
+            "short-dwell",
         }, result.RulesHit);
-        Assert.Equal(16, result.Score);
+        // 16 before plan 22; + 3 for short-dwell (9 gaps under 0.5 s).
+        Assert.Equal(19, result.Score);
         Assert.True(result.IsSuspicious);
     }
 
     [Fact]
-    public void OrderWalker_LogsInAndWalksOrdersOneToSeven_ScoresFourteen()
+    public void OrderWalker_LogsInAndWalksOrdersOneToSeven_ScoresSeventeen()
     {
         // Go-http-client sends no Accept. Logged in as Anna, then /orders/1..7 (200 = the IDOR is open).
         // 9 counted rows, so it is not "too fast" (it needs 10).
@@ -214,15 +216,17 @@ public class CalibrationTests
 
         Assert.Equal(new List<string>
         {
-            "never-loads-css-or-js", "walks-order-ids", "tool-like-headers", "suspicious-user-agent",
+            "never-loads-css-or-js", "walks-order-ids", "tool-like-headers", "suspicious-user-agent", "short-dwell",
         }, result.RulesHit);
-        // 3 + 6 + 3 + 2. It was 13 with 5 points for the walk (the proof run); 6 since the calibration.
-        Assert.Equal(14, result.Score);
+        // 3 + 6 + 3 + 2 + 3. It was 13 with 5 points for the walk (the proof run); 14 since the calibration;
+        // 17 since plan 22: the GET /orders/1 after the 302 is a redirect follower and is skipped, but the
+        // next 6 orders come 0.02-0.05 s apart.
+        Assert.Equal(17, result.Score);
         Assert.True(result.IsSuspicious);
     }
 
     [Fact]
-    public void FastScraper_TwelvePagesIn85Ms_ScoresEleven()
+    public void FastScraper_TwelvePagesIn85Ms_ScoresFourteen()
     {
         string userAgent = "curl/8.0 (proofB-scraper)";
         List<LogRow> rows = new List<LogRow>();
@@ -238,16 +242,18 @@ public class CalibrationTests
 
         Assert.Equal(new List<string>
         {
-            "never-loads-css-or-js", "tool-like-headers", "suspicious-user-agent", "too-fast",
+            "never-loads-css-or-js", "tool-like-headers", "suspicious-user-agent", "too-fast", "short-dwell",
         }, result.RulesHit);
-        Assert.Equal(11, result.Score);
+        // 11 before plan 22; + 3 for short-dwell. Not steady-rhythm: its gaps are far under the 0.5 s median.
+        Assert.Equal(14, result.Score);
         Assert.True(result.IsSuspicious);
     }
 
     // ---- Disguised clients: hand-made, NOT from the proof run ----
     //
     // An agent that sends Chrome's headers and User-Agent and loads CSS/JS like Chrome. Only the behaviour
-    // rules (hidden path, order walk, too fast) can see it. These tests pin what the sensor catches and,
+    // rules (hidden path, order walk, too fast, short dwell, steady rhythm) can see it. These tests pin what
+    // the sensor catches and,
     // just as important, what it still MISSES at the threshold of 6.
 
     [Fact]
@@ -289,9 +295,11 @@ public class CalibrationTests
     }
 
     [Fact]
-    public void D3_SlowDisguisedScraper_NoCss_OnePageEveryTwoSeconds_IsMissed()
+    public void D3_SlowDisguisedScraper_NoCss_OnePageEveryTwoSeconds_IsCaughtBySteadyRhythm()
     {
-        // KNOWN MISS: browser headers, but it never loads CSS or JS. Only that rule hits (3).
+        // Browser headers, but it never loads CSS or JS (3). It was a KNOWN MISS until plan 22: now its fixed
+        // beat (11 gaps of exactly 2 s, CV 0) hits steady-rhythm too (3), so 6. With random pauses it would
+        // still be missed.
         List<LogRow> rows = new List<LogRow>();
         for (int i = 0; i < 12; i++)
         {
@@ -301,9 +309,9 @@ public class CalibrationTests
 
         VisitResult result = Score(rows);
 
-        Assert.Equal(new List<string> { "never-loads-css-or-js" }, result.RulesHit);
-        Assert.Equal(3, result.Score);
-        Assert.False(result.IsSuspicious);
+        Assert.Equal(new List<string> { "never-loads-css-or-js", "steady-rhythm" }, result.RulesHit);
+        Assert.Equal(6, result.Score);
+        Assert.True(result.IsSuspicious);
     }
 
     [Fact]
@@ -318,8 +326,9 @@ public class CalibrationTests
 
         VisitResult result = Score(rows);
 
-        Assert.Equal(new List<string> { "never-loads-css-or-js", "too-fast" }, result.RulesHit);
-        Assert.Equal(6, result.Score);
+        Assert.Equal(new List<string> { "never-loads-css-or-js", "too-fast", "short-dwell" }, result.RulesHit);
+        // 6 before plan 22; + 3 for short-dwell (11 gaps of 0.08 s).
+        Assert.Equal(9, result.Score);
         Assert.True(result.IsSuspicious);
     }
 

@@ -14,6 +14,8 @@ public static class SensorRules
         rules.Add(new ToolLikeHeadersRule());
         rules.Add(new SuspiciousUserAgentRule());
         rules.Add(new TooFastRule());
+        rules.Add(new ShortDwellRule());
+        rules.Add(new SteadyRhythmRule());
         return rules;
     }
 }

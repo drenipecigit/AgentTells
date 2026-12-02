@@ -146,9 +146,9 @@ public class DashboardQueryPageTests : IDisposable
         Assert.Contains("Gr&auml;ns: 10 (sensorns gr&auml;ns: 6) - bara visning.", text);
         // curl's 8 is now "near" (7-9).
         Assert.StartsWith("<tr class=\"nara\">", VisitRow(text, 1));
-        // The marker moves: 10 points of 22 on a 220 long bar.
-        Assert.Contains("<line class=\"grans-linje\" x1=\"100\" y1=\"0\" x2=\"100\" y2=\"14\" />", text);
-        Assert.DoesNotContain("x1=\"60\"", text);
+        // The marker moves: 10 points of 28 on a 220 long bar = 78 (the threshold 6 would be 47).
+        Assert.Contains("<line class=\"grans-linje\" x1=\"78\" y1=\"0\" x2=\"78\" y2=\"14\" />", text);
+        Assert.DoesNotContain("x1=\"47\"", text);
         // The legend follows too.
         Assert.Contains("<span class=\"markor nara\">N&auml;ra</span> 7-9", text);
     }

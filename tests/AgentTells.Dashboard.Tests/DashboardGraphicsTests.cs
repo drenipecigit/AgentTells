@@ -18,23 +18,26 @@ public class DashboardGraphicsTests
         }
 
         Assert.Equal(sum, DashboardGraphics.MaxScore());
-        Assert.Equal(22, DashboardGraphics.MaxScore());
+        // 22 with six rules; 28 since short-dwell and steady-rhythm (3 points each, plan 22).
+        Assert.Equal(28, DashboardGraphics.MaxScore());
     }
 
+    // 220 units for 28 points, rounded down (integer division): score * 220 / 28.
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(1, 10)]
-    [InlineData(6, 60)]
-    [InlineData(8, 80)]
-    [InlineData(22, 220)]
-    public void BarWidth_IsTenPerPoint_WithTodaysRules(int score, int expected)
+    [InlineData(1, 7)]
+    [InlineData(6, 47)]
+    [InlineData(8, 62)]
+    [InlineData(22, 172)]
+    [InlineData(28, 220)]
+    public void BarWidth_IsScoreTimes220Over28_RoundedDown_WithTodaysRules(int score, int expected)
     {
         Assert.Equal(expected, DashboardGraphics.BarWidth(score));
     }
 
     [Theory]
     [InlineData(-5, 0)]
-    [InlineData(23, 220)]
+    [InlineData(29, 220)]
     [InlineData(1000, 220)]
     public void BarWidth_StaysInsideTheBar(int score, int expected)
     {
@@ -44,7 +47,8 @@ public class DashboardGraphicsTests
     [Fact]
     public void ThresholdMarker_SitsWhereThatScoreEnds()
     {
-        Assert.Equal(60, DashboardGraphics.BarWidth(Suspicion.FromScore));
+        // 6 * 220 / 28 = 47.1 -> 47.
+        Assert.Equal(47, DashboardGraphics.BarWidth(Suspicion.FromScore));
     }
 
     // ---- Time ----

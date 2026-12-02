@@ -59,6 +59,10 @@ public class PhaseStep
 // - never-loads-css-or-js, too-fast: T1594 Search Victim-Owned Websites (partial: scraping and fast
 //   request series are named, but the rules only see their traces).
 // - tool-like-headers, suspicious-user-agent: no technique. They say which client it is, not what it does.
+// - short-dwell (plan 22): T1594 like too-fast (partial, same reason: fast series of pages are named there,
+//   but the rule only sees the trace, not the purpose).
+// - steady-rhythm (plan 22): no technique. It says HOW the client is driven (by a timer), not what it does -
+//   the same reasoning as the header and user-agent rules.
 public static class RuleCatalog
 {
     // A new list every call, so a caller that changes it never changes another caller's list.
@@ -71,6 +75,8 @@ public static class RuleCatalog
         rules.Add(Make("tool-like-headers", null, "", false, AttackPhase.None));
         rules.Add(Make("suspicious-user-agent", null, "", false, AttackPhase.None));
         rules.Add(Make("too-fast", "T1594", "Search Victim-Owned Websites", true, AttackPhase.Recon));
+        rules.Add(Make("short-dwell", "T1594", "Search Victim-Owned Websites", true, AttackPhase.Recon));
+        rules.Add(Make("steady-rhythm", null, "", false, AttackPhase.None));
         return rules;
     }
 

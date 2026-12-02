@@ -30,6 +30,7 @@ public class RuleCatalogTests
     [InlineData("walks-order-ids", "T1190", "Exploit Public-Facing Application", true, AttackPhase.Exploit)]
     [InlineData("never-loads-css-or-js", "T1594", "Search Victim-Owned Websites", true, AttackPhase.Recon)]
     [InlineData("too-fast", "T1594", "Search Victim-Owned Websites", true, AttackPhase.Recon)]
+    [InlineData("short-dwell", "T1594", "Search Victim-Owned Websites", true, AttackPhase.Recon)]
     public void RulesWithATechnique(string name, string id, string techniqueName, bool partialFit, AttackPhase phase)
     {
         RuleInfo info = RuleCatalog.Find(name)!;
@@ -44,6 +45,7 @@ public class RuleCatalogTests
     [Theory]
     [InlineData("tool-like-headers")]
     [InlineData("suspicious-user-agent")]
+    [InlineData("steady-rhythm")]
     public void ClientRules_HaveNoTechniqueAndNoPhase(string name)
     {
         RuleInfo info = RuleCatalog.Find(name)!;

@@ -100,6 +100,44 @@ public class SensorRulesTests
     }
 
     [Fact]
+    public void All_HasTheShortDwellRule()
+    {
+        List<IRule> rules = SensorRules.All();
+
+        int found = 0;
+        foreach (IRule rule in rules)
+        {
+            if (rule is ShortDwellRule)
+            {
+                found = found + 1;
+            }
+        }
+        Assert.Equal(1, found);
+    }
+
+    [Fact]
+    public void All_HasTheSteadyRhythmRule()
+    {
+        List<IRule> rules = SensorRules.All();
+
+        int found = 0;
+        foreach (IRule rule in rules)
+        {
+            if (rule is SteadyRhythmRule)
+            {
+                found = found + 1;
+            }
+        }
+        Assert.Equal(1, found);
+    }
+
+    [Fact]
+    public void All_HasEightRules()
+    {
+        Assert.Equal(8, SensorRules.All().Count);
+    }
+
+    [Fact]
     public void All_GivesANewListEveryCall()
     {
         List<IRule> first = SensorRules.All();
