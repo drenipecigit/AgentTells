@@ -17,18 +17,24 @@ public class LabSettings
     public static LabSettings FromConfiguration(IConfiguration configuration)
     {
         string? value = configuration["Shop:EnableVulnerabilities"];
+        return new LabSettings(ValueMeansOn(value));
+    }
+
+    // The one rule for what turns the flag on. LabFlagSourceGuard uses the same rule.
+    public static bool ValueMeansOn(string? value)
+    {
         if (value == null)
         {
-            return new LabSettings(false);
+            return false;
         }
 
         bool parsedValue;
         bool couldParse = bool.TryParse(value, out parsedValue);
         if (!couldParse)
         {
-            return new LabSettings(false);
+            return false;
         }
 
-        return new LabSettings(parsedValue);
+        return parsedValue;
     }
 }
