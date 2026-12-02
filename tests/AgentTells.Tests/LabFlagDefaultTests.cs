@@ -48,6 +48,34 @@ public class LabFlagDefaultTests
         Assert.False(LabSettings.FromConfiguration(configuration).VulnerabilitiesEnabled);
     }
 
+    // Every appsettings file in the Shop folder, also ones added later (appsettings.Staging.json, ...).
+    // None of them may turn the lab holes on. Only the command line may do that.
+    [Fact]
+    public void NoAppSettingsFile_TurnsTheFlagOn()
+    {
+        string[] files = Directory.GetFiles(RepoPaths.FindShopFolder(), "appsettings*.json");
+
+        // appsettings.json and appsettings.Development.json at least, so the search really found the files.
+        Assert.True(files.Length >= 2, "Found only " + files.Length + " appsettings files");
+        foreach (string file in files)
+        {
+            IConfiguration configuration = ReadJsonFiles(Path.GetFileName(file));
+
+            bool flagOn = LabSettings.FromConfiguration(configuration).VulnerabilitiesEnabled;
+            Assert.False(flagOn, Path.GetFileName(file) + " turns the lab holes on");
+        }
+    }
+
+    // launchSettings.json can set environment variables for "dotnet run". It must not set the flag.
+    [Fact]
+    public void LaunchSettings_DoesNotMentionTheFlag()
+    {
+        string path = Path.Combine(RepoPaths.FindShopFolder(), "Properties", "launchSettings.json");
+        string text = File.ReadAllText(path);
+
+        Assert.DoesNotContain("EnableVulnerabilities", text, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void RealApp_InDevelopment_HasTheFlagOff()
     {
