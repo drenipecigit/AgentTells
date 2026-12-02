@@ -35,6 +35,21 @@ public class LabFlagSourceGuardTests
         Assert.Contains("--Shop:EnableVulnerabilities=true", error.Message);
     }
 
+    // The whole message, so whoever sees the refused start knows what to remove and what to do instead.
+    [Fact]
+    public void Message_SaysWhichVariableAndWhatToDoInstead()
+    {
+        Hashtable variables = MakeVariables("Shop__EnableVulnerabilities", "true");
+
+        InvalidOperationException error =
+            Assert.Throws<InvalidOperationException>(() => LabFlagSourceGuard.ThrowIfSetByEnvironment(variables));
+
+        string expectedMessage =
+            "Refusing to start: the lab holes are turned on by the environment variable Shop__EnableVulnerabilities. " +
+            "Remove it, and turn the lab holes on only with the command line argument --Shop:EnableVulnerabilities=true.";
+        Assert.Equal(expectedMessage, error.Message);
+    }
+
     // Windows variable names are not case sensitive, and neither is ASP.NET Core configuration.
     [Theory]
     [InlineData("shop__enablevulnerabilities")]
