@@ -174,7 +174,34 @@ public class SteadyRhythmRuleTests
         Assert.True(IsHit(PagesWithGaps(gaps)));
     }
 
+    [Fact]
+    public void OddCount_UsesOnlyTheMiddleGap_NotTheMeanOfTwo()
+    {
+        // Eleven gaps: five of 0.47 s and six of 0.52 s. Sorted, the middle one is 0.52 (hit). The mean of the
+        // two gaps around the middle would be 0.495 (no hit). (Stryker mutant 297 survived without this.)
+        double[] gaps = { 0.47, 0.52, 0.47, 0.52, 0.47, 0.52, 0.47, 0.52, 0.47, 0.52, 0.52 };
+        Assert.True(IsHit(PagesWithGaps(gaps)));
+    }
+
+    [Fact]
+    public void Median_IsTakenFromTheSortedGaps_NotFromTheTimeOrder()
+    {
+        // Eleven gaps: six of 0.49 s and five of 0.52 s. In time order the middle gap (number 6) is 0.52 (hit),
+        // but sorted the middle one is 0.49 (no hit). (Stryker mutant 291 survived without this.)
+        double[] gaps = { 0.49, 0.49, 0.49, 0.49, 0.49, 0.52, 0.49, 0.52, 0.52, 0.52, 0.52 };
+        Assert.False(IsHit(PagesWithGaps(gaps)));
+    }
+
     // ---- The spread (CV) ----
+
+    [Fact]
+    public void CvIsRelativeToTheMean_AFiveSecondBeatWithSmallSpread_Hits()
+    {
+        // 4.6 and 5.4 in turn: mean 5.0, sample sd 0.42, CV 0.084. The sd alone (0.42) is far over 0.1,
+        // so the rule must divide by the mean. (Stryker mutant 283, sd * mean, survived without this.)
+        double[] gaps = { 4.6, 5.4, 4.6, 5.4, 4.6, 5.4, 4.6, 5.4, 4.6, 5.4 };
+        Assert.True(IsHit(PagesWithGaps(gaps)));
+    }
 
     [Fact]
     public void CvJustUnderOneTenth_Hits()
