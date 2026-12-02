@@ -48,7 +48,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(ConfigureLoginCookie);
 
 // Add services to the container.
-builder.Services.AddRazorPages();
+// The admin page only gets an address in lab mode. With the flag off, /admin does not exist.
+LabOnlyAdminRoute adminRoute = new LabOnlyAdminRoute(labSettings);
+builder.Services.AddRazorPages(adminRoute.AddTo);
 
 WebApplication app = builder.Build();
 

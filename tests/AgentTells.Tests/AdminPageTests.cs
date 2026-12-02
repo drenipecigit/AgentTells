@@ -1,4 +1,9 @@
 using System.Net;
+using AgentTells.Shop.Data;
+using AgentTells.Shop.Pages;
+using AgentTells.Shop.Security;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace AgentTells.Tests;
 
@@ -49,6 +54,48 @@ public class AdminPageTestsFlagOff : IDisposable
         Assert.Equal(missingResponse.StatusCode, adminResponse.StatusCode);
         Assert.Equal(missingBody, adminBody);
         Assert.Equal(missingResponse.Content.Headers.ContentType, adminResponse.Content.Headers.ContentType);
+    }
+}
+
+// The check inside OnGet is a second layer: in safe mode the address /admin does not even exist,
+// so no HTTP request reaches OnGet. This test calls OnGet directly, so the check stays tested.
+public class AdminPageOnGetTests : IDisposable
+{
+    private readonly TestDatabase _database;
+    private readonly OrderRepository _orders;
+
+    public AdminPageOnGetTests()
+    {
+        _database = new TestDatabase();
+        ShopDatabase.EnsureCreatedAndSeeded(_database.ConnectionString);
+        _orders = new OrderRepository(_database.ConnectionString);
+    }
+
+    public void Dispose()
+    {
+        _database.Dispose();
+    }
+
+    [Fact]
+    public void OnGet_FlagOff_ReturnsNotFound_AndLoadsNoOrders()
+    {
+        AdminModel page = new AdminModel(_orders, new LabSettings(false));
+
+        IActionResult result = page.OnGet();
+
+        Assert.IsType<NotFoundResult>(result);
+        Assert.Empty(page.Orders);
+    }
+
+    [Fact]
+    public void OnGet_FlagOn_LoadsEveryOrder()
+    {
+        AdminModel page = new AdminModel(_orders, new LabSettings(true));
+
+        IActionResult result = page.OnGet();
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal(6, page.Orders.Count);
     }
 }
 
