@@ -87,4 +87,63 @@ public class Phase5TimingTests
         Assert.False(ShortDwellHits(Phase5Timelines.D2_FailedLogin4()));
         Assert.False(ShortDwellHits(Phase5Timelines.D2_FailedLogin5()));
     }
+
+    // ---- steady-rhythm ----
+
+    private static bool SteadyRhythmHits(List<LogRow> rows)
+    {
+        return new SteadyRhythmRule().IsHit(Phase5Timelines.MakeVisit(rows));
+    }
+
+    [Fact]
+    public void SteadyRhythm_A_NormalHuman_DoesNotHit()
+    {
+        // Median 4.8 s, CV 1.16.
+        Assert.False(SteadyRhythmHits(Phase5Timelines.A_NormalHuman()));
+    }
+
+    [Fact]
+    public void SteadyRhythm_B_FastHuman_DoesNotHit()
+    {
+        // Median 1.10 s - almost the same as the script C - but CV 0.54, about 40 times C's.
+        Assert.False(SteadyRhythmHits(Phase5Timelines.B_FastHuman()));
+    }
+
+    [Fact]
+    public void SteadyRhythm_C_SlowScript_Hits()
+    {
+        // 19 gaps, median 1.012 s, CV 0.013: one page per second, like a clock.
+        Assert.True(SteadyRhythmHits(Phase5Timelines.C_SlowScript()));
+    }
+
+    [Fact]
+    public void SteadyRhythm_D1_HarmlessAgent_DoesNotHit()
+    {
+        // Bursty, not steady: median 0.11 s, CV 2.5.
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D1_HarmlessAgent()));
+    }
+
+    [Fact]
+    public void SteadyRhythm_D2_DoesNotHit_InAnyVisit()
+    {
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_CookieLessCalls()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_AnnaSession()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_BertilSession()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_FailedLogin1()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_FailedLogin2()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_FailedLogin3()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_FailedLogin4()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D2_FailedLogin5()));
+    }
+
+    [Fact]
+    public void ShortDwell_C_And_SteadyRhythm_D_CoverEachOther()
+    {
+        // The two rules see different visitors: the patient script only by its rhythm, the agents only by
+        // their short gaps.
+        Assert.False(ShortDwellHits(Phase5Timelines.C_SlowScript()));
+        Assert.True(SteadyRhythmHits(Phase5Timelines.C_SlowScript()));
+        Assert.True(ShortDwellHits(Phase5Timelines.D1_HarmlessAgent()));
+        Assert.False(SteadyRhythmHits(Phase5Timelines.D1_HarmlessAgent()));
+    }
 }
