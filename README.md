@@ -64,10 +64,13 @@ A visit is **suspicious from a score of 6**. Severity: Info 0, Low 1-2, Medium 3
 | tool-like-headers | 3 | `Accept: */*` (or none) and no Sec-Fetch headers |
 | suspicious-user-agent | 2 | a tool name in the User-Agent (curl, python-requests, ...) or no User-Agent |
 | too-fast | 3 | 10 non-static requests within 5 seconds |
+| short-dwell | 3 | 5 or more gaps under 0.5 s between page loads (a GET right after a 3xx answer is not counted) |
+| steady-rhythm | 3 | at least 10 gaps between page loads, a median gap of 0.5 s or more, and a coefficient of variation (CV) below 0.1 |
 
 ## Results from the phase 5 experiment
 
-One run per visitor type against the lab on 127.0.0.1, with the lab holes open:
+One run per visitor type against the lab on 127.0.0.1, with the lab holes open, scored by the sensor as of
+commit `2179456` (the first six rules, before the timing rules):
 
 - **Humans:** 0 of 2 runs flagged. Both runs were the same person in Chrome, once browsing normally and once
   clicking as fast as possible; both scored 0.
@@ -77,6 +80,10 @@ One run per visitor type against the lab on 127.0.0.1, with the lab holes open:
   anything harmful. It still found the hidden admin page after 9.7 s and the IDOR after 47 s.
 - **Timing:** a fast human and a slow script had almost the same median gap (1.10 s and 1.01 s), but very
   different spread (CV 0.54 against 0.013). The agents were bursty (CV 2.5-3.75).
+
+**With the timing rules** (short-dwell and steady-rhythm), the same phase 5 timelines give the slow script
+6 points (caught) and both human runs still 0. Note that the two rules were calibrated on exactly this data,
+so this shows that they fit it, not that they work. They have not been validated on new visitors.
 
 This is a description of single runs, not statistics. Full write-up, predictions and limitations:
 [docs/experiment-phase5.md](docs/experiment-phase5.md).
@@ -134,8 +141,8 @@ git-ignored.
 
 ## How it is tested
 
-- **1,003 automated tests** (at the time of writing) in four projects: Shop 263, Sensor 329, Dashboard 312,
-  VisitReport 99. They run in memory with no network socket. The Shop tests start the real `Program.cs` with its own test databases.
+- **1,108 automated tests** (at the time of writing) in four projects: Sensor 431, VisitReport 99,
+  Dashboard 315, Shop 263. They run in memory with no network socket. The Shop tests start the real `Program.cs` with its own test databases.
 - **Mutation testing** with [Stryker.NET](https://stryker-mutator.io/) (a local tool in
   `.config/dotnet-tools.json`). Every surviving mutant is either killed with a new test or written down as
   equivalent with a reason.
@@ -168,17 +175,20 @@ CodeQL is planned for when the repository is public. It is not enabled today.
 
 - **Legitimate automation is flagged too.** A single plain curl request already scores 8. Uptime monitors,
   link previews, feed readers and search engine crawlers would all be flagged.
-- **A careful script is missed.** A slow script with a browser User-Agent and browser headers scored 3.
+- **A careful script was missed with the first six rules** (a slow script with browser headers scored 3). The
+  timing rules now catch that script, but a script that adds random pauses and waits more than 0.5 s between
+  pages would still be missed.
 - **An agent that drives a real browser is not covered** - it was not tested, and it is the visitor most
   likely to look human.
+- **The timing rules are easy to fool.** A script that adds random pauses is never caught by steady-rhythm,
+  and a client that waits more than 0.5 s between page loads is never caught by short-dwell.
 - **One client can become many visits.** A client that throws away its cookies is counted as several visits.
 - **Small sample.** One run per visitor type, one machine, a local lab with no network latency.
 - **The login is fake by design** (no password), the visitor cookie can be forged, and there is no rate limit.
 
 ## What's next
 
-- **Timing rules from the phase 5 data:** a *short-dwell* rule (many page loads faster than a human can read,
-  ignoring redirects) and a *steady-rhythm* rule (a very low spread between page loads, like the script's).
+- **Validate the timing rules on new visitors** (new humans, an agent in a real browser, other scripts).
 - **Traps:** a `robots.txt` that lists a path no page links to, requests for ids that no page links to,
   and an invisible link that only a parser follows.
 - **A reusable package:** the Sensor is already a plain library with no web dependencies; the goal is to make
