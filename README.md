@@ -3,9 +3,7 @@
 A small .NET security lab that asks one question: can a web app notice automated visitors and AI agents
 from how they behave?
 
-<!-- Screenshot to be added: docs/images/dashboard.png
 ![Dashboard](docs/images/dashboard.png)
--->
 
 ## Why
 
