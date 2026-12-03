@@ -399,11 +399,12 @@ public class DashboardPageTests : IDisposable
 
         string text = await GetPageText();
 
-        // 10 units per point with today's rules (22 points in all, the bar is 220 long).
-        Assert.Contains("<rect class=\"stapel-fyllning misstankt\" x=\"0\" y=\"0\" width=\"80\" height=\"14\" />", text);
-        Assert.Contains("<rect class=\"stapel-fyllning nara\" x=\"0\" y=\"0\" width=\"50\" height=\"14\" />", text);
+        // score * 220 / 28, rounded down, with today's rules (28 points in all, the bar is 220 long):
+        // 8 -> 62, 5 -> 39, 0 -> 0, and the threshold 6 -> 47.
+        Assert.Contains("<rect class=\"stapel-fyllning misstankt\" x=\"0\" y=\"0\" width=\"62\" height=\"14\" />", text);
+        Assert.Contains("<rect class=\"stapel-fyllning nara\" x=\"0\" y=\"0\" width=\"39\" height=\"14\" />", text);
         Assert.Contains("<rect class=\"stapel-fyllning normal\" x=\"0\" y=\"0\" width=\"0\" height=\"14\" />", text);
-        Assert.Equal(3, CountOccurrences(text, "<line class=\"grans-linje\" x1=\"60\" y1=\"0\" x2=\"60\" y2=\"14\" />"));
+        Assert.Equal(3, CountOccurrences(text, "<line class=\"grans-linje\" x1=\"47\" y1=\"0\" x2=\"47\" y2=\"14\" />"));
     }
 
     [Fact]

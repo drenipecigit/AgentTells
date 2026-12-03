@@ -250,8 +250,8 @@ public class ReportAppTests : IDisposable
     public void GoodLog_FastScraperHitsTheTooFastRule()
     {
         // A scraper asks for 10 product pages in the same millisecond (TestLogFile.MakeRow gives every row
-        // the same TimeUtc). No CSS or JS, no Accept or Sec-Fetch-*, too fast: 3 + 3 + 3 = 9.
-        // Its User-Agent is not on the tool list.
+        // the same TimeUtc). No CSS or JS, no Accept or Sec-Fetch-*, too fast, and 9 gaps of 0 s (short dwell):
+        // 3 + 3 + 3 + 3 = 12. Its User-Agent is not on the tool list.
         string path = _folder.PathOf("requestlog.db");
         TestLogFile.CreateRealTable(path);
         for (int id = 1; id <= 10; id++)
@@ -273,8 +273,8 @@ public class ReportAppTests : IDisposable
             "  Grouped by: ClientIp + UserAgent, ClientIp=null UserAgent=\"scraper/1.0\"");
         Assert.Equal(new List<string>
         {
-            "  Score: 9",
-            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"too-fast\"",
+            "  Score: 12",
+            "  Rules hit: \"never-loads-css-or-js\", \"tool-like-headers\", \"too-fast\", \"short-dwell\"",
         }, scraper);
 
         Assert.Equal("", _error.ToString());

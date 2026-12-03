@@ -95,8 +95,10 @@ public class EvidenceTests
                 checkedRules = checkedRules + 1;
             }
         }
-        // Scanner: hidden path, css-js, headers, user agent, too fast. Walker: order walk, css-js, headers, user agent.
-        Assert.Equal(9, checkedRules);
+        // Scanner: hidden path, css-js, headers, user agent, too fast, short dwell (11 gaps of 0.01 s).
+        // Not steady rhythm: its beat is even, but the median gap is far under 0.5 s.
+        // Walker: order walk, css-js, headers, user agent.
+        Assert.Equal(10, checkedRules);
     }
 
     [Fact]
