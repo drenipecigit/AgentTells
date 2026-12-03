@@ -2,7 +2,7 @@ namespace AgentTells.Sensor.Tests;
 
 // The page loads of every visit in the phase 5 experiment (docs/experiment-phase5.md), as the Shop logged them.
 //
-// Generated from the experiment's read-only timeline query (one row per page load, static files already left
+// Built from the experiment's read-only timeline query (one row per page load, static files already left
 // out). Only the log Id, the time, the method and the status code are kept. The path is always "/page" and
 // there is no visitor id, cookie or header: the time rules only need when a page was loaded and what the
 // server answered.
